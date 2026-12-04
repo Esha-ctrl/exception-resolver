@@ -1,0 +1,60 @@
+# Odoo Community 18.0 + its own PostgreSQL 16.
+# Image tags are pinned; before changing the Odoo tag, check Odoo's external API docs.
+name: exception-resolver
+
+services:
+  odoo-db:
+    image: postgres:16.16
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${ODOO_PG_USER:-odoo}
+      POSTGRES_PASSWORD: ${ODOO_PG_PASSWORD:-odoo}
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ODOO_PG_USER:-odoo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-off: creates the ODOO_DB database (if missing) and installs
+  # Inventory, Purchase and Sales WITHOUT demo data, then exits.
+  odoo-init:
+    image: odoo:18.0-20261203
+    depends_on:
+      odoo-db:
+        condition: service_healthy
+    environment: &odoo-env
+      HOST: odoo-db
+      USER: ${ODOO_PG_USER:-odoo}
+      PASSWORD: ${ODOO_PG_PASSWORD:-odoo}
+    command: >
+      odoo -d ${ODOO_DB:-erp}
+      -i stock,purchase,sale_management
+      --without-demo=all
+      --stop-after-init
+    volumes:
+      - odoo-data:/var/lib/odoo
+    restart: "no"
+
+  odoo:
+    image: odoo:18.0-20261203
+    depends_on:
+      odoo-init:
+        condition: service_completed_successfully
+    environment: *odoo-env
+    command: odoo -d ${ODOO_DB:-erp} --db-filter=^${ODOO_DB:-erp}$$
+    ports:
+      - "8069:8069"
+    volumes:
+      - odoo-data:/var/lib/odoo
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8069/web/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+volumes:
+  odoo-db-data:
+  odoo-data:
