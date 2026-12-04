@@ -1,0 +1,32 @@
+[project]
+name = "exception-resolver"
+version = "0.1.0"
+description = "Agents that investigate simulated supply chain exceptions in an ERP (Odoo) and propose fixes, with policy-enforced human approval and evals in CI."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "odoo: needs a running, seeded Odoo (skipped automatically when Odoo is unreachable)",
+]
