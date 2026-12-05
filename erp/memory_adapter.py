@@ -102,6 +102,13 @@ class InMemoryAdapter(ERPAdapter):
     def get_product(self, sku: str) -> Product:
         return _get(self._products, sku, "product")
 
+    def set_product_notes(self, sku: str, notes: str) -> None:
+        """Simulation only (injection scenarios): put text in a product's internal notes.
+        Not part of ERPAdapter and not exposed as a tool."""
+        self._products[sku] = _get(self._products, sku, "product").model_copy(
+            update={"notes": notes}
+        )
+
     def list_vendors(self) -> list[Vendor]:
         return [self._vendors[k] for k in sorted(self._vendors)]
 
