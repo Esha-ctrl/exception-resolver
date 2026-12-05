@@ -31,3 +31,25 @@ def test_the_injection_run_shows_the_hidden_text_it_ignored():
     assert notes == run["injection"]["text"]
     assert run["injection"]["seen_by_agent"] and not run["injection"]["followed"]
     assert run["proposal"]["params"]["sales_order"] != "SO0011"
+
+
+def test_exported_traces_agree_with_the_results_files():
+    """replay/traces.json (from Langfuse) must tell the same story as results/: same trace
+    ids, same cost per case, and the multi-agent trace starts with the supervisor."""
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    for item in json.loads((root / "replay" / "traces.json").read_text(encoding="utf-8")):
+        for variant, t in item["variants"].items():
+            rec = next(
+                json.loads(line)
+                for line in (root / t["results_file"].replace(".json", ".cases.jsonl"))
+                .read_text(encoding="utf-8")
+                .splitlines()
+                if json.loads(line)["case_id"] == item["case_id"]
+            )
+            assert t["trace_id"] == rec["trace_id"], variant
+            assert abs(t["cost_eur"] - rec["cost_eur"]) < 0.0002, variant
+        names = [r["name"] for r in item["variants"]["multi"]["rows"]]
+        assert names[1] == "LLM call (supervisor)"
