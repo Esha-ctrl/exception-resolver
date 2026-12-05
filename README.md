@@ -4,7 +4,7 @@
 
 Agents that investigate **simulated** supply chain exceptions (late inbound shipments, stock mismatches, customer order changes) in an ERP (Odoo), propose typed resolutions, and route them through a deterministic policy engine with human approval, plus an evaluation suite running in CI.
 
-> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Milestone 3 (evals in CI) is in progress: dataset, runner, metrics, report and CI exist; the test split is not frozen yet (waiting for the hand review of 40 labels).
+> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Milestone 3 (evals in CI) is in progress: dataset, runner, metrics, report and CI exist; the test split is not frozen yet (waiting for the second hand review of 40 labels).
 
 ## Results
 
@@ -20,7 +20,7 @@ Development runs on the dev split are in [results/REPORT.md](results/REPORT.md).
 - **MCP server** ([mcp_server/server.py](mcp_server/server.py)): ERP tools with a scope per caller. Agents only get read tools.
 - **Single agent** ([agents/single_agent.py](agents/single_agent.py)): a LangGraph loop that investigates through the MCP tools and submits a typed `ResolutionProposal` (action, parameters, rationale, evidence). Models are called through LiteLLM.
 - **Policy engine** ([policy/](policy/)): deterministic risk tiers and checks, with thresholds in `policy/config.yaml`.
-- **Evals** ([evals/](evals/)): 200 simulated cases split into dev (80) and test (120), stratified by type and escalation; a runner that gives each case a fresh in-memory ERP, enforces `MAX_EVAL_COST_EUR` and writes `results/*.json` with commit, model, split hash and cost; metrics with 95% bootstrap confidence intervals and a per-type breakdown ([design: D10](docs/decisions.md)).
+- **Evals** ([evals/](evals/)): 200 simulated cases split into dev (80) and test (120), with at least 15 cases per resolution action, stratified by type and action; a runner that gives each case a fresh in-memory ERP, enforces `MAX_EVAL_COST_EUR` and writes `results/*.json` with commit, model, split hash and cost; metrics with 95% bootstrap confidence intervals and a per-type breakdown ([design: D10](docs/decisions.md)).
 - **CI** ([.github/workflows](.github/workflows)): lint and all non-Odoo tests on every push, with no LLM calls; a 20-case eval smoke run on manual dispatch or on PRs labelled `run-evals`.
 - **Worker** ([worker/run.py](worker/run.py)): executes Tier 0/1 proposals that pass policy and queues everything else for a person, writing every step to the audit log.
 

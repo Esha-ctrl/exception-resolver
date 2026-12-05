@@ -7,6 +7,7 @@ import json
 from evals.dataset import (
     DATA_DIR,
     DEV_SIZE,
+    QUOTAS,
     SPLITS_FILE,
     TYPE_COUNTS,
     build_cases,
@@ -53,3 +54,18 @@ def test_no_negative_stock_counts():
         if c["type"] == "stock_mismatch":
             p = c["scenario"]["params"]
             assert p["counted_qty"] >= 0 and (p["second_count"] or 0) >= 0, c["case_id"]
+
+
+def test_every_action_meets_its_quota_and_is_split_in_proportion():
+    dev, test = load_split("dev"), load_split("test")
+    for t, quota in QUOTAS.items():
+        for action, k in quota.items():
+            n_dev = sum(c["type"] == t and c["label"]["action"] == action for c in dev)
+            n_test = sum(c["type"] == t and c["label"]["action"] == action for c in test)
+            assert n_dev + n_test == k and n_dev == k * DEV_SIZE // 200, (t, action, n_dev)
+
+
+def test_case_ids_do_not_follow_the_label():
+    """Ids are assigned after shuffling: the first 20 cases are not one action."""
+    first = load_split("dev")[:20]
+    assert len({c["label"]["action"] for c in first}) > 3
