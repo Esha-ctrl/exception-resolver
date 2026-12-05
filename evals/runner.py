@@ -19,6 +19,7 @@ import asyncio
 import json
 import os
 import secrets
+import ssl
 import subprocess
 import sys
 import urllib.request
@@ -77,7 +78,13 @@ class BudgetedLLM:
 def usd_to_eur_rate() -> dict[str, Any]:
     """EUR per 1 USD. ECB publishes USD per 1 EUR, so invert it."""
     try:
-        with urllib.request.urlopen(ECB_URL, timeout=10) as resp:
+        try:  # uv's Python may not see the OS certificate store; certifi ships with httpx
+            import certifi
+
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            ctx = ssl.create_default_context()
+        with urllib.request.urlopen(ECB_URL, timeout=10, context=ctx) as resp:
             root = ET.fromstring(resp.read())
         cube = next(el for el in root.iter() if el.get("currency") == "USD")
         day = next(el.get("time") for el in root.iter() if el.get("time"))
