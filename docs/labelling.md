@@ -72,4 +72,15 @@ Parameters: open sales order and line, new quantity (+10% to +60%), optionally a
 
 ## Hand review (M3)
 
-Not done yet: 40 random labels will be reviewed by hand and the agreement rate recorded here.
+Done on 2026-12-05 by the project owner, using [labelling-review.md](labelling-review.md):
+40 cases drawn at random (seed 40) from all 200, covering both splits.
+
+- **Agreement: 39 of 40 (97.5%).**
+- **Disagreement:** D2026-0116 (stock mismatch). The message gave a recount of **-2 units**,
+  which is physically impossible. Cause: for conflicting counts the generator added a random
+  offset of -3 to +3 to the first count without a floor at zero. **Fix (generator, not
+  label):** the second count only uses offsets that keep it at 0 or above. This changed 2 test
+  cases (D2026-0116, D2026-0154); the dev split is byte-identical. A test now checks that no
+  case contains a negative count.
+- **Limit of this review:** the sample follows the label mix, so rare actions were barely
+  covered (1 customer notice, 2 declines, 2 split deliveries).

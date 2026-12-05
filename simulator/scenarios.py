@@ -256,7 +256,9 @@ def _stock_mismatch(rng, erp, cfg, anchor):
             )
     counted = max(0, int(system + diff))
     counter = rng.choice(COUNTERS)
-    second = counted + rng.choice([-3, -2, 2, 3]) if noise["kind"] == "conflicting" else None
+    second = None
+    if noise["kind"] == "conflicting":  # a count can never be negative (label review, D2026-0116)
+        second = counted + rng.choice([d for d in (-3, -2, 2, 3) if counted + d >= 0])
 
     if noise["lang"] == "de":
         if noise["kind"] == "missing":
