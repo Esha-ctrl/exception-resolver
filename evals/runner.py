@@ -36,7 +36,7 @@ from agents.llm import LLM, LiteLLMChat, LLMReply
 from agents.single_agent import run_single_agent
 from common.env import ROOT, load_env
 from erp.memory_adapter import InMemoryAdapter
-from evals.dataset import load_split, split_hash
+from evals.dataset import check_frozen_test, load_split, split_hash
 from evals.metrics import evaluate_cases
 from mcp_server.server import build_server
 from policy import evaluate
@@ -270,6 +270,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=RESULTS_DIR)
     args = ap.parse_args(argv)
 
+    if args.split == "test":
+        check_frozen_test()
     cases = load_split(args.split)[: args.limit]
     rate = usd_to_eur_rate()
     budget = Budget(args.max_cost_eur, rate["usd_to_eur"])

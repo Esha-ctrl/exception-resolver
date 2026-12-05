@@ -16,6 +16,10 @@ from evals.dataset import (
     split_hash,
 )
 
+# Frozen on 2026-12-05 after the hand label review (docs/decisions.md D12). Changing the test
+# split means a new decision record and new results for every variant; never just update this.
+FROZEN_TEST_SHA256 = "9ff8e420ffa58875703bd482b5cb8bf0af7f25a8ab6e650bbbb38b63fb97f076"
+
 
 def test_split_sizes_and_strata():
     dev, test = load_split("dev"), load_split("test")
@@ -69,3 +73,10 @@ def test_case_ids_do_not_follow_the_label():
     """Ids are assigned after shuffling: the first 20 cases are not one action."""
     first = load_split("dev")[:20]
     assert len({c["label"]["action"] for c in first}) > 3
+
+
+def test_test_split_is_frozen():
+    info = json.loads(SPLITS_FILE.read_text())
+    assert info["test_frozen"] is True
+    assert info["test"]["sha256"] == FROZEN_TEST_SHA256
+    assert split_hash("test") == FROZEN_TEST_SHA256

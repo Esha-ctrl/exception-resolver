@@ -89,4 +89,11 @@ Done on 2026-12-05 by the project owner, using [labelling-review.md](labelling-r
 ### Round 2 (after the rebalance)
 
 [labelling-review.md](labelling-review.md): 40 cases, 3 per exception type and label action,
-the rest at random. Not done yet.
+the rest at random. Done on 2026-12-05 by the project owner.
+
+- **Agreement: 40 of 40 (100%)**, including at least 3 cases of every (type, action) pair,
+  so the rare rules (customer notice, split delivery, decline, RFQ) were checked too.
+- The verdict was given in chat; the boxes in the sheet were ticked by Claude to record it.
+- Combined over both rounds: 79 of 80 labels agreed. The one disagreement was a generator bug
+  (negative recount), fixed before round 2.
+- After this review the test split was frozen ([D12](decisions.md)).
