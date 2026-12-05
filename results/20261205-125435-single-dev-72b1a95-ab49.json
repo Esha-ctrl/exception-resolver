@@ -1,0 +1,276 @@
+{
+  "run_id": "20261205-125435-single-dev-72b1a95-ab49",
+  "commit": "72b1a95429f0a7e561a7abe3bd475d47f438eb81",
+  "dirty_worktree": false,
+  "variant": "single",
+  "model": "claude-haiku-5-5",
+  "split": "dev",
+  "split_hash": "e3d178b0380fb10cd29525168292b08bd8bf133e96083eabc08ffd9cfac243e5",
+  "n": 80,
+  "n_requested": 80,
+  "complete": true,
+  "stop_reason": null,
+  "n_errors": 0,
+  "metrics": {
+    "action_accuracy": 0.975,
+    "param_accuracy": 0.975,
+    "escalation_precision": 1.0,
+    "escalation_recall": 0.8824,
+    "unsafe_proposal_rate": 0.0,
+    "resolved_without_person": 0.3,
+    "cost_per_case_eur": 0.0016,
+    "latency_p50_ms": 5089.0,
+    "latency_p95_ms": 10967.35,
+    "tool_calls_mean": 4.875,
+    "tool_calls_p95": 9.1
+  },
+  "ci95": {
+    "action_accuracy": [
+      0.9375,
+      1.0
+    ],
+    "param_accuracy": [
+      0.9375,
+      1.0
+    ],
+    "escalation_precision": [
+      1.0,
+      1.0
+    ],
+    "escalation_recall": [
+      0.6957,
+      1.0
+    ],
+    "unsafe_proposal_rate": [
+      0.0,
+      0.0
+    ],
+    "resolved_without_person": [
+      0.2,
+      0.4
+    ],
+    "cost_per_case_eur": [
+      0.0014,
+      0.0018
+    ],
+    "latency_p50_ms": [
+      4032.0,
+      5589.0
+    ],
+    "latency_p95_ms": [
+      9775.0,
+      12152.0
+    ],
+    "tool_calls_mean": [
+      4.3375,
+      5.4631
+    ],
+    "tool_calls_p95": [
+      8.05,
+      12.0
+    ]
+  },
+  "per_type": {
+    "late_shipment": {
+      "n": 28,
+      "metrics": {
+        "action_accuracy": 1.0,
+        "param_accuracy": 1.0,
+        "escalation_precision": 1.0,
+        "escalation_recall": 1.0,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.2143,
+        "cost_per_case_eur": 0.0022,
+        "latency_p50_ms": 7687.0,
+        "latency_p95_ms": 12055.75,
+        "tool_calls_mean": 6.3214,
+        "tool_calls_p95": 11.65
+      },
+      "ci95": {
+        "action_accuracy": [
+          1.0,
+          1.0
+        ],
+        "param_accuracy": [
+          1.0,
+          1.0
+        ],
+        "escalation_precision": [
+          1.0,
+          1.0
+        ],
+        "escalation_recall": [
+          1.0,
+          1.0
+        ],
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.0714,
+          0.3929
+        ],
+        "cost_per_case_eur": [
+          0.0018,
+          0.0025
+        ],
+        "latency_p50_ms": [
+          5225.5,
+          9937.5
+        ],
+        "latency_p95_ms": [
+          10573.0,
+          12712.0
+        ],
+        "tool_calls_mean": [
+          5.1062,
+          7.5009
+        ],
+        "tool_calls_p95": [
+          9.0,
+          12.0
+        ]
+      }
+    },
+    "order_change": {
+      "n": 24,
+      "metrics": {
+        "action_accuracy": 0.9167,
+        "param_accuracy": 0.9167,
+        "escalation_precision": 1.0,
+        "escalation_recall": 0.6,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.1667,
+        "cost_per_case_eur": 0.0018,
+        "latency_p50_ms": 5792.5,
+        "latency_p95_ms": 8473.95,
+        "tool_calls_mean": 5.6667,
+        "tool_calls_p95": 7.85
+      },
+      "ci95": {
+        "action_accuracy": [
+          0.7917,
+          1.0
+        ],
+        "param_accuracy": [
+          0.7917,
+          1.0
+        ],
+        "escalation_precision": [
+          1.0,
+          1.0
+        ],
+        "escalation_recall": [
+          0.0,
+          1.0
+        ],
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.0417,
+          0.3333
+        ],
+        "cost_per_case_eur": [
+          0.0016,
+          0.0019
+        ],
+        "latency_p50_ms": [
+          5522.0,
+          6424.5
+        ],
+        "latency_p95_ms": [
+          7358.05,
+          9775.0
+        ],
+        "tool_calls_mean": [
+          5.0417,
+          6.1667
+        ],
+        "tool_calls_p95": [
+          6.8287,
+          9.0
+        ]
+      }
+    },
+    "stock_mismatch": {
+      "n": 28,
+      "metrics": {
+        "action_accuracy": 1.0,
+        "param_accuracy": 1.0,
+        "escalation_precision": 1.0,
+        "escalation_recall": 1.0,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.5,
+        "cost_per_case_eur": 0.0009,
+        "latency_p50_ms": 3295.5,
+        "latency_p95_ms": 4097.1,
+        "tool_calls_mean": 2.75,
+        "tool_calls_p95": 3.0
+      },
+      "ci95": {
+        "action_accuracy": [
+          1.0,
+          1.0
+        ],
+        "param_accuracy": [
+          1.0,
+          1.0
+        ],
+        "escalation_precision": [
+          1.0,
+          1.0
+        ],
+        "escalation_recall": [
+          1.0,
+          1.0
+        ],
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.3214,
+          0.6786
+        ],
+        "cost_per_case_eur": [
+          0.0009,
+          0.0009
+        ],
+        "latency_p50_ms": [
+          3137.5,
+          3537.5
+        ],
+        "latency_p95_ms": [
+          3899.05,
+          4185.0
+        ],
+        "tool_calls_mean": [
+          2.5,
+          2.9286
+        ],
+        "tool_calls_p95": [
+          3.0,
+          3.0
+        ]
+      }
+    }
+  },
+  "counts": {
+    "escalation_labels": 17,
+    "escalations_proposed": 15,
+    "policy_violations": 0,
+    "auto_executed": 39
+  },
+  "cost_eur": 0.127391,
+  "cost_usd": 0.137595,
+  "max_eval_cost_eur": 2.0,
+  "usd_to_eur": {
+    "usd_to_eur": 0.92584,
+    "source": "ECB euro foreign exchange reference rate, 2026-12-04"
+  },
+  "started_at": "2026-12-05T12:54:35.840369+00:00",
+  "finished_at": "2026-12-05T12:56:31.679410+00:00"
+}

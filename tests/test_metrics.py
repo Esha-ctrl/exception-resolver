@@ -116,3 +116,8 @@ def test_per_type_breakdown():
     assert out["per_type"]["late_shipment"]["metrics"]["action_accuracy"] == 1.0
     assert out["per_type"]["order_change"]["metrics"]["action_accuracy"] == 0.0
     assert out["metrics"]["escalation_recall"] is None  # no escalation labels
+
+
+def test_escalations_are_not_counted_as_auto_executed():
+    cases = [case("escalate", "escalate", auto=True), case("a", "a", auto=True)]
+    assert evaluate_cases(cases)["counts"]["auto_executed"] == 1
