@@ -138,3 +138,22 @@ def test_crashed_case_is_recorded_as_wrong_not_dropped():
     assert err["proposal"]["action"] == "error" and "boom" in err["error"]
     res = results(records, stop, budget, 4)
     assert res["n_errors"] == 1 and res["metrics"]["action_accuracy"] == 0.75
+
+
+def test_report_from_results_file(tmp_path):
+    import json
+
+    from evals.report import build_report, latest_results
+
+    cases = load_split("dev")[:6]
+    budget = Budget(cap_eur=1.0, usd_to_eur=1.0)
+    records, stop = run(cases, oracle, budget)
+    res = results(records, stop, budget, 6)
+    path = tmp_path / "test.json"
+    path.write_text(json.dumps(res), encoding="utf-8")
+    assert latest_results(tmp_path) == [path]
+    md = build_report([path])
+    assert "simulated exceptions" in md and "Not a reported result" in md
+    assert "| Action accuracy | 100.0% | 100.0% – 100.0% |" in md
+    for t in res["per_type"]:
+        assert f"| {t} |" in md

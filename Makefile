@@ -1,10 +1,13 @@
 # Recipes use only commands that work in both sh and Windows cmd.
 .DEFAULT_GOAL := help
-.PHONY: help install up down reset seed simulate worker test test-unit lint fmt
+.PHONY: help install up down reset seed simulate worker eval report test test-unit lint fmt
 
 N ?= 10
 SEED ?= 1
 ERP ?= odoo
+SPLIT ?= dev
+VARIANT ?= single
+LIMIT ?=
 
 help:  ## List targets
 	@uv run python -c "import re;[print(f'{m[0]:<12}{m[1]}') for m in re.findall(r'^([a-z-]+):.*?## (.*)$$', open('Makefile').read(), re.M)]"
@@ -31,6 +34,12 @@ simulate:  ## Queue N simulated exceptions (make simulate N=10 SEED=1 ERP=odoo|m
 
 worker:  ## Process queued exceptions: agent -> policy -> execute or queue for a person (uses the LLM)
 	uv run python -m worker.run
+
+eval:  ## Run an eval (make eval SPLIT=dev VARIANT=single LIMIT=20); capped by MAX_EVAL_COST_EUR
+	uv run python -m evals.runner --split $(SPLIT) --variant $(VARIANT) $(if $(LIMIT),--limit $(LIMIT),)
+
+report:  ## Write results/REPORT.md from the newest results file per variant and split
+	uv run python -m evals.report
 
 test:  ## Unit + contract tests on both adapters (Odoo tests skip if Odoo is down); no LLM calls
 	uv run pytest -q -rs
