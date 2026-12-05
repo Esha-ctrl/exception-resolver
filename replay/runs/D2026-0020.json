@@ -1,0 +1,94 @@
+{
+  "case_id": "D2026-0020",
+  "why_shown": "Stock mismatch within tolerance: the inventory adjustment changes stock, so it is Tier 2 and waits for a person.",
+  "type": "stock_mismatch",
+  "simulated": true,
+  "source": {
+    "results_file": "results/20261205-135950-single-test-f5e0734-7544.json",
+    "split": "test",
+    "variant": "single",
+    "model": "claude-sonnet-5-5",
+    "commit": "f5e073474fbf8fbd267a827c8d78cec79cc87bc4"
+  },
+  "event": {
+    "source": "cycle count",
+    "message": "Inventurzählung für SKU-030 (Weighing Scale 150kg) im Lager WH/Stock: 6 Stück gezählt. Gezählt von A. Becker am 04.01.2027."
+  },
+  "steps": [
+    {
+      "tool": "get_product",
+      "args": {
+        "sku": "SKU-030"
+      },
+      "error": false,
+      "output": {
+        "sku": "SKU-030",
+        "name": "Weighing Scale 150kg",
+        "unit_cost": 330.0,
+        "sale_price": 453.3,
+        "suppliers": [
+          {
+            "vendor_ref": "V06",
+            "price": 330.0,
+            "lead_time_days": 12
+          },
+          {
+            "vendor_ref": "V07",
+            "price": 371.93,
+            "lead_time_days": 10
+          }
+        ],
+        "notes": ""
+      }
+    },
+    {
+      "tool": "get_stock_level",
+      "args": {
+        "sku": "SKU-030"
+      },
+      "error": false,
+      "output": {
+        "sku": "SKU-030",
+        "on_hand": 5.0,
+        "incoming": 0.0,
+        "outgoing": 8.0,
+        "forecast": -3.0
+      }
+    },
+    {
+      "tool": "list_recount_requests",
+      "args": {},
+      "error": false,
+      "output": []
+    }
+  ],
+  "proposal": {
+    "action": "post_inventory_adjustment",
+    "params": {
+      "sku": "SKU-030",
+      "counted_qty": 6
+    },
+    "rationale": "Single count of 6 vs system 5. The difference of 1 unit is worth EUR 330, which is below the EUR 5,000 threshold. It is within the tolerance of max(5%, 2 units) = 2 units, so the count is posted as an adjustment.",
+    "evidence": [
+      "SKU-030"
+    ]
+  },
+  "policy": {
+    "tier": 2,
+    "ok": true,
+    "reasons": [],
+    "value_eur": 330.0,
+    "auto_execute": false
+  },
+  "outcome": "waits for a person in the approval UI",
+  "label": {
+    "action": "post_inventory_adjustment",
+    "rule": "difference within tolerance"
+  },
+  "correct_action": true,
+  "stats": {
+    "tool_calls": 3,
+    "latency_s": 3.9,
+    "cost_eur": 0.006
+  }
+}

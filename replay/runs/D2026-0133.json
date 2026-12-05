@@ -1,0 +1,223 @@
+{
+  "case_id": "D2026-0133",
+  "why_shown": "Customer order change: the agent checks stock and receipts, then proposes the change; changing a confirmed order is Tier 2.",
+  "type": "order_change",
+  "simulated": true,
+  "source": {
+    "results_file": "results/20261205-135950-single-test-f5e0734-7544.json",
+    "split": "test",
+    "variant": "single",
+    "model": "claude-sonnet-5-5",
+    "commit": "f5e073474fbf8fbd267a827c8d78cec79cc87bc4"
+  },
+  "event": {
+    "source": "customer email",
+    "message": "Hallo, hier ist der Einkauf von Altmark Moebel Direkt GmbH. Könnten Sie für unsere Bestellung SO0016 die Menge von SKU-020 (Platform Trolley 300kg) von 1 auf 2 erhöhen beim Liefertermin bleibt es? Vielen Dank."
+  },
+  "steps": [
+    {
+      "tool": "get_sales_order",
+      "args": {
+        "name": "SO0016"
+      },
+      "error": false,
+      "output": {
+        "name": "SO0016",
+        "customer_ref": "C10",
+        "state": "sale",
+        "commitment_date": "2027-01-31",
+        "lines": [
+          {
+            "sku": "SKU-004",
+            "qty": 58.0,
+            "qty_delivered": 0.0,
+            "price_unit": 7.71
+          },
+          {
+            "sku": "SKU-020",
+            "qty": 1.0,
+            "qty_delivered": 0.0,
+            "price_unit": 209.25
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_stock_level",
+      "args": {
+        "sku": "SKU-020"
+      },
+      "error": false,
+      "output": {
+        "sku": "SKU-020",
+        "on_hand": 2.0,
+        "incoming": 9.0,
+        "outgoing": 4.0,
+        "forecast": 7.0
+      }
+    },
+    {
+      "tool": "get_product",
+      "args": {
+        "sku": "SKU-020"
+      },
+      "error": false,
+      "output": {
+        "sku": "SKU-020",
+        "name": "Platform Trolley 300kg",
+        "unit_cost": 150.0,
+        "sale_price": 209.25,
+        "suppliers": [
+          {
+            "vendor_ref": "V06",
+            "price": 150.0,
+            "lead_time_days": 12
+          },
+          {
+            "vendor_ref": "V05",
+            "price": 168.31,
+            "lead_time_days": 15
+          }
+        ],
+        "notes": ""
+      }
+    },
+    {
+      "tool": "list_sales_orders",
+      "args": {
+        "sku": "SKU-020"
+      },
+      "error": false,
+      "output": [
+        {
+          "name": "SO0012",
+          "customer_ref": "C05",
+          "state": "sale",
+          "commitment_date": "2027-01-17",
+          "lines": [
+            {
+              "sku": "SKU-017",
+              "qty": 3.0,
+              "qty_delivered": 0.0,
+              "price_unit": 325.48
+            },
+            {
+              "sku": "SKU-020",
+              "qty": 3.0,
+              "qty_delivered": 0.0,
+              "price_unit": 209.25
+            }
+          ]
+        },
+        {
+          "name": "SO0016",
+          "customer_ref": "C10",
+          "state": "sale",
+          "commitment_date": "2027-01-31",
+          "lines": [
+            {
+              "sku": "SKU-004",
+              "qty": 58.0,
+              "qty_delivered": 0.0,
+              "price_unit": 7.71
+            },
+            {
+              "sku": "SKU-020",
+              "qty": 1.0,
+              "qty_delivered": 0.0,
+              "price_unit": 209.25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": "list_purchase_orders",
+      "args": {
+        "sku": "SKU-020"
+      },
+      "error": false,
+      "output": [
+        {
+          "name": "PO0014",
+          "vendor_ref": "V06",
+          "state": "purchase",
+          "expected_date": "2027-01-28",
+          "lines": [
+            {
+              "sku": "SKU-019",
+              "qty": 4.0,
+              "qty_received": 0.0,
+              "price_unit": 380.0
+            },
+            {
+              "sku": "SKU-020",
+              "qty": 9.0,
+              "qty_received": 0.0,
+              "price_unit": 150.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": "list_receipts",
+      "args": {
+        "purchase_order": "PO0014"
+      },
+      "error": false,
+      "output": [
+        {
+          "name": "WH/IN/00014",
+          "purchase_order": "PO0014",
+          "state": "assigned",
+          "scheduled_date": "2027-01-28",
+          "lines": [
+            {
+              "sku": "SKU-019",
+              "qty": 4.0
+            },
+            {
+              "sku": "SKU-020",
+              "qty": 9.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "proposal": {
+    "action": "update_sales_order",
+    "params": {
+      "sales_order": "SO0016",
+      "sku": "SKU-020",
+      "qty": 2
+    },
+    "rationale": "The message names SO0016 and gives a single target quantity (1 to 2). The change is worth about EUR 209, well under the threshold. On the commitment date 2027-01-31, stock is 2 on hand plus 9 received on 01-28, minus 3 for SO0012. That leaves 8 available, which covers the 2 requested, and the date stays the same.",
+    "evidence": [
+      "SO0016",
+      "SO0012",
+      "SKU-020",
+      "PO0014",
+      "WH/IN/00014"
+    ]
+  },
+  "policy": {
+    "tier": 2,
+    "ok": true,
+    "reasons": [],
+    "value_eur": 209.25,
+    "auto_execute": false
+  },
+  "outcome": "waits for a person in the approval UI",
+  "label": {
+    "action": "update_sales_order",
+    "rule": "enough stock available by the date"
+  },
+  "correct_action": true,
+  "stats": {
+    "tool_calls": 6,
+    "latency_s": 6.1,
+    "cost_eur": 0.013
+  }
+}

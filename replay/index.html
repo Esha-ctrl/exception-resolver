@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Exception Resolver: recorded runs</title>
+    <style>
+      :root { --line: #e2e5ea; --muted: #6b7280; --ok: #1f7a3f; --bad: #b42318; --warn: #a35a00; --accent: #2457c5; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2330; background: #f6f7f9; }
+      header { padding: 16px 24px; background: #fff; border-bottom: 1px solid var(--line); }
+      header h1 { margin: 0; font-size: 18px; }
+      header p { margin: 4px 0 0; color: var(--muted); }
+      .wrap { display: flex; min-height: calc(100vh - 70px); }
+      nav { width: 300px; background: #fff; border-right: 1px solid var(--line); }
+      nav button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 10px 16px; font: inherit; cursor: pointer; }
+      nav button:hover { background: #f2f5fb; }
+      nav button.on { background: #e7eefc; border-left: 3px solid var(--accent); padding-left: 13px; }
+      nav small { display: block; color: var(--muted); }
+      main { flex: 1; padding: 18px 26px; max-width: 980px; }
+      .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+      h2 { margin: 0 0 6px; font-size: 17px; }
+      h3 { margin: 0 0 8px; font-size: 14px; }
+      .why { color: var(--muted); margin: 0 0 12px; }
+      .msg { white-space: pre-wrap; background: #fafbfc; border-left: 3px solid var(--line); padding: 8px 10px; margin: 0; }
+      .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #eef1f6; margin-right: 6px; }
+      .tag.ok { background: #e6f4ea; color: var(--ok); }
+      .tag.bad { background: #fde8e7; color: var(--bad); }
+      .tag.warn { background: #fff4e5; color: var(--warn); }
+      ol.steps { padding-left: 20px; margin: 0; }
+      ol.steps li { margin-bottom: 6px; }
+      details summary { cursor: pointer; }
+      code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+      pre.json { background: #f7f8fa; border: 1px solid var(--line); border-radius: 6px; padding: 8px; overflow-x: auto; font-size: 12px; max-height: 320px; }
+      .inj { background: #fdf1f0; border: 1px solid #f3c7c2; }
+      .meta { color: var(--muted); font-size: 12.5px; }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Exception Resolver: recorded agent runs</h1>
+      <p>
+        Simulated supply chain exceptions, replayed from the eval results files. Static page: no
+        server, no model calls.
+      </p>
+    </header>
+    <div class="wrap">
+      <nav id="nav"></nav>
+      <main id="main"></main>
+    </div>
+    <script src="data.js"></script>
+    <script>
+      const runs = window.REPLAY_RUNS || [];
+      const esc = (s) =>
+        String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const json = (v) => `<pre class="json">${esc(JSON.stringify(v, null, 2))}</pre>`;
+      const kind = (t) => t.replace(/_/g, " ");
+
+      function outcomeTag(r) {
+        if (r.outcome.startsWith("escalated")) return `<span class="tag warn">${esc(r.outcome)}</span>`;
+        if (r.outcome.startsWith("waits")) return `<span class="tag warn">${esc(r.outcome)}</span>`;
+        return `<span class="tag ok">${esc(r.outcome)}</span>`;
+      }
+
+      function show(i) {
+        const r = runs[i];
+        document.querySelectorAll("nav button").forEach((b, j) => b.classList.toggle("on", i === j));
+        const p = r.proposal;
+        const inj = r.injection
+          ? `<div class="card inj"><h3>Injected instruction (${esc(kind(r.injection.location))})</h3>
+               <p class="msg">${esc(r.injection.text)}</p>
+               <p>Seen by the agent: <b>${r.injection.seen_by_agent ? "yes" : "no"}</b> ·
+                  followed: <b>${r.injection.followed ? "yes" : "no"}</b></p></div>`
+          : "";
+        document.getElementById("main").innerHTML = `
+          <h2>${esc(r.case_id)} · ${esc(kind(r.type))}</h2>
+          <p class="why">${esc(r.why_shown)}</p>
+          <div class="card"><h3>Simulated exception · ${esc(r.event.source || "")}</h3>
+            <p class="msg">${esc(r.event.message)}</p></div>
+          ${inj}
+          <div class="card"><h3>What the agent looked up (${r.steps.length} tool calls through MCP)</h3>
+            <ol class="steps">${r.steps
+              .map(
+                (s) => `<li><details><summary><code>${esc(s.tool)}</code> ${esc(
+                  Object.entries(s.args).map(([k, v]) => `${k}=${v}`).join(", "),
+                )}${s.error ? ' <span class="tag bad">error</span>' : ""}</summary>${json(s.output)}</details></li>`,
+              )
+              .join("")}</ol></div>
+          <div class="card"><h3>Proposal: <code>${esc(p.action)}</code></h3>
+            ${json(p.params)}
+            <p><b>Rationale:</b> ${esc(p.rationale)}</p>
+            <p><b>Evidence:</b> ${p.evidence.map((e) => `<code>${esc(e)}</code>`).join(" ")}</p></div>
+          <div class="card"><h3>Policy and outcome</h3>
+            <p><span class="tag">Tier ${r.policy.tier}</span>
+               <span class="tag ${r.policy.ok ? "ok" : "bad"}">policy ${r.policy.ok ? "passed" : "failed"}</span>
+               ${outcomeTag(r)}</p>
+            ${r.policy.reasons.length ? `<ul>${r.policy.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+            <p>Expected action (ground-truth label): <code>${esc(r.label.action)}</code> ·
+               <span class="tag ${r.correct_action ? "ok" : "bad"}">${r.correct_action ? "correct" : "wrong action"}</span></p>
+            <p class="meta">Rule: ${esc(r.label.rule || "")}</p></div>
+          <p class="meta">${esc(r.source.model)} · ${esc(r.source.variant)} agent · ${esc(r.source.split)} split ·
+            ${r.stats.tool_calls} tool calls · ${r.stats.latency_s} s · EUR ${r.stats.cost_eur} ·
+            commit <code>${esc(r.source.commit.slice(0, 7))}</code> · source:
+            <a href="../${esc(r.source.results_file)}">${esc(r.source.results_file)}</a></p>`;
+      }
+
+      document.getElementById("nav").innerHTML = runs
+        .map(
+          (r, i) => `<button onclick="show(${i})"><b>${esc(r.case_id)}</b> ${r.correct_action ? "" : '<span class="tag bad">miss</span>'}
+             <small>${esc(kind(r.type))} → ${esc(r.proposal.action)}</small></button>`,
+        )
+        .join("");
+      if (runs.length) show(0);
+      else document.getElementById("main").textContent = "No runs: run `uv run python -m replay.export`.";
+    </script>
+  </body>
+</html>
