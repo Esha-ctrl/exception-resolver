@@ -12,6 +12,10 @@ All exceptions in this project are **simulated**: generated from a seed, written
 
 **[Single vs multi-agent, side by side](https://esha-ctrl.github.io/exception-resolver/replay/#I4040-013):** the Langfuse traces of both variants on the same simulated exception, with every LLM call (time, tokens, cost) and tool call on one time scale.
 
+The traces in Langfuse, one root trace per simulated exception, tagged single or multi agent (the injection-set runs):
+
+![Langfuse tracing view: one root trace per simulated exception, filtered to single and multi agent](docs/langfuse-traces.png)
+
 ## Why this matters
 
 Operations planners spend much of their day on exceptions: a vendor writes that a shipment is late, a cycle count doesn't match the system, a customer wants more units sooner. Each one means looking up the same records in the ERP, applying the same procedure and making a small change, or deciding it needs a person.
