@@ -1,0 +1,17 @@
+{
+  "dataset_seed": 2026,
+  "type_counts": {
+    "late_shipment": 70,
+    "stock_mismatch": 70,
+    "order_change": 60
+  },
+  "dev": {
+    "n": 80,
+    "sha256": "e3d178b0380fb10cd29525168292b08bd8bf133e96083eabc08ffd9cfac243e5"
+  },
+  "test": {
+    "n": 120,
+    "sha256": "3c8f23445897fc096b3848d0f4a71e436bee31c242865fcff9ad875b67a169b3"
+  },
+  "test_frozen": false
+}
