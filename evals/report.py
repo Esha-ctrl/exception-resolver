@@ -148,6 +148,53 @@ def section(r: dict[str, Any], path: Path) -> list[str]:
     return out + [""]
 
 
+def _cases(path: Path) -> list[dict]:
+    f = path.with_name(path.stem + ".cases.jsonl")
+    return [json.loads(ln) for ln in f.read_text(encoding="utf-8").splitlines() if ln]
+
+
+def comparison(single: tuple[dict, Path], multi: tuple[dict, Path]) -> list[str]:
+    from evals.metrics import paired_difference
+
+    (rs, ps), (rm, pm) = single, multi
+    cmp = paired_difference(_cases(ps), _cases(pm))
+    kinds = {k: kind for k, _, kind in ROWS}
+    names = {k: n for k, n, _ in ROWS}
+    out = [
+        f"## Comparison: multi-agent minus single agent, {rs['split']} split",
+        "",
+        f"Same split (hash `{rs['split_hash'][:16]}…`), {cmp['n_paired']} paired cases. "
+        f"Single: `{ps.name}` ({rs['model']}); multi: `{pm.name}` ({rm['model']}). "
+        "95% CI from a paired bootstrap (1,000 resamples of case ids). An interval that "
+        "contains 0 means no difference was shown.",
+        "",
+    ]
+    if rs["model"] != rm["model"]:
+        out += ["> **Different models: not a like-for-like comparison.**", ""]
+    out += ["| Metric | Single | Multi | Multi - single | 95% CI |", "|---|---|---|---|---|"]
+    for k, v in cmp["metrics"].items():
+        kind = kinds[k]
+        out.append(
+            f"| {names[k]} | {fmt(v['a'], kind)} | {fmt(v['b'], kind)} | "
+            f"{fmt_diff(v['diff'], kind)} | {fmt_diff_ci(v['ci95'], kind)} |"
+        )
+    return out + [""]
+
+
+def fmt_diff(d: float | None, kind: str) -> str:
+    if d is None:
+        return "n/a"
+    if kind == "pct":
+        return f"{d * 100:+.1f} pts"
+    return ("+" if d >= 0 else "-") + fmt(abs(d), kind)
+
+
+def fmt_diff_ci(ci: list[float] | None, kind: str) -> str:
+    if not ci:
+        return "n/a"
+    return f"{fmt_diff(ci[0], kind)} – {fmt_diff(ci[1], kind)}"
+
+
 def build_report(paths: list[Path]) -> str:
     out = [
         "# Eval report",
@@ -158,8 +205,15 @@ def build_report(paths: list[Path]) -> str:
     ]
     if not paths:
         return "\n".join(out + ["No results yet: not measured yet.", ""])
-    for p in paths:
-        out += section(json.loads(p.read_text(encoding="utf-8")), p)
+    loaded = [(json.loads(p.read_text(encoding="utf-8")), p) for p in paths]
+    for r, p in loaded:
+        out += section(r, p)
+    for split in ("test", "dev"):
+        by_variant = {r["variant"]: (r, p) for r, p in loaded if r["split"] == split}
+        if {"single", "multi"} <= by_variant.keys():
+            s, m = by_variant["single"], by_variant["multi"]
+            if s[0]["split_hash"] == m[0]["split_hash"]:
+                out += comparison(s, m)
     return "\n".join(out)
 
 
