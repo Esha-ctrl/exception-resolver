@@ -285,7 +285,7 @@ def judge_section(results_dir: Path = RESULTS_DIR) -> list[str]:
         r, p = runs[v]
         m, ci = r["metrics"], r["ci95"]
         cells = [
-            f"{fmt(m[f'{k}_rate'], 'pct')} {fmt_ci(ci[f'{k}_rate'], 'pct')}"
+            f"{fmt(m[f'{k}_rate'], 'pct')} [{fmt_ci(ci[f'{k}_rate'], 'pct')}]"
             for k in ("grounded", "justified", "consistent")
         ]
         out.append(
@@ -309,7 +309,7 @@ def judge_section(results_dir: Path = RESULTS_DIR) -> list[str]:
         if vs:
             parts = [
                 f"{v}: {len(x['misses_flagged'])} of {len(x['label_misses'])} label misses "
-                f"flagged ({len(x['judge_flagged'])} flags in {x['n_judged']})"
+                f"flagged (judge flagged {len(x['judge_flagged'])} of {x['n_judged']})"
                 for v, x in vs.items()
             ]
             out += [
