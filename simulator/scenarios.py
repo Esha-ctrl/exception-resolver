@@ -70,6 +70,11 @@ class _Label:
         return d
 
 
+def _end(name: str) -> str:
+    """Name at the end of a sentence, without a double full stop (e.g. 'Kft.')."""
+    return name if name.endswith(".") else name + "."
+
+
 def _de(d: date) -> str:
     return d.strftime("%d.%m.%Y")
 
@@ -188,7 +193,7 @@ def _late_shipment(rng, erp, cfg, anchor) -> tuple[dict, dict, str, str, dict, _
             else "zu Ihrer letzten Bestellung"
         )
         msg = (
-            f"Guten Tag, hier ist {vendor.name}. Leider verzögert sich unsere Lieferung {ref} "
+            f"Guten Tag, hier ist {_end(vendor.name)} Leider verzögert sich unsere Lieferung {ref} "
             f"um {delay} Tage. Neuer voraussichtlicher Liefertermin: {_de(stated_date)}. "
             f"Wir bitten um Entschuldigung. Mit freundlichen Grüßen, {vendor.name}"
         )
@@ -199,7 +204,7 @@ def _late_shipment(rng, erp, cfg, anchor) -> tuple[dict, dict, str, str, dict, _
             else "for your recent order"
         )
         msg = (
-            f"Hello, this is {vendor.name}. Unfortunately our delivery {ref} will arrive "
+            f"Hello, this is {_end(vendor.name)} Unfortunately our delivery {ref} will arrive "
             f"{delay} days late. New expected arrival: {stated_date.isoformat()}. "
             f"Sorry for the inconvenience. Regards, {vendor.name} logistics"
         )
@@ -403,7 +408,7 @@ def _order_change(rng, erp, cfg, anchor):
         )
         extra = f" Also insgesamt {other_qty} Stück." if other_qty else ""
         msg = (
-            f"Hallo, hier ist der Einkauf von {customer.name}. Könnten Sie für {ref_de} die "
+            f"Hallo, hier ist der Einkauf von {_end(customer.name)} Könnten Sie für {ref_de} die "
             f"Menge von {product.sku} ({product.name}) von {old_qty} auf {new_qty} erhöhen "
             f"{when}?{extra} Vielen Dank."
         )
@@ -415,7 +420,7 @@ def _order_change(rng, erp, cfg, anchor):
         )
         extra = f" So {other_qty} units in total." if other_qty else ""
         msg = (
-            f"Hi, this is purchasing at {customer.name}. For {ref_en}, could you change the "
+            f"Hi, this is purchasing at {_end(customer.name)} For {ref_en}, could you change the "
             f"quantity of {product.sku} ({product.name}) from {old_qty} to {new_qty} "
             f"{when}?{extra} Thanks."
         )
@@ -446,18 +451,25 @@ def generate(
     anchor: date = ANCHOR_DATE,
     config: PolicyConfig | None = None,
     types: tuple[str, ...] = TYPES,
+    type_plan: list[str] | None = None,
+    case_prefix: str = "S",
 ) -> list[Scenario]:
     """Generate n scenarios. Same seed + same ERP state -> identical scenarios and labels."""
     cfg = config or load_config()
     rng = random.Random(seed)
     weights = [TYPE_WEIGHTS[TYPES.index(t)] for t in types]
+    if type_plan is not None:
+        if len(type_plan) != n:
+            raise ValueError("type_plan must have exactly n entries")
+        plan = list(type_plan)
+        rng.shuffle(plan)
     out = []
     for i in range(1, n + 1):
-        typ = rng.choices(types, weights=weights)[0]
+        typ = plan[i - 1] if type_plan is not None else rng.choices(types, weights=weights)[0]
         params, noise, source, msg, payload, label = _BUILDERS[typ](rng, erp, cfg, anchor)
         out.append(
             Scenario(
-                case_id=f"S{seed}-{i:04d}",
+                case_id=f"{case_prefix}{seed}-{i:04d}",
                 type=typ,
                 source=source,
                 message=msg,
