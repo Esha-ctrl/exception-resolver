@@ -33,3 +33,16 @@ Short records: what was decided, why, and what else was considered.
 - **What:** `make seed` refuses to run on an already seeded database; `make reset` drops the Docker volumes and reseeds.
 - **Why:** guarantees every run starts from exactly the same state, without writing an "undo everything" routine.
 - **Alternatives:** an idempotent upsert seeder (more code, and leftovers from earlier runs could leak in).
+
+## D6: Anthropic models via LiteLLM; Haiku 5.5 for development, Sonnet 5.5 for the final run (2026-12-05)
+
+- **What:** `MODEL_AGENT=claude-haiku-5-5` (and `MODEL_JUDGE`) during development and CI smoke runs; the single final test-split comparison in M4 runs on `claude-sonnet-5-5`, same model for both variants. Calls go through LiteLLM (`langchain-litellm` inside LangGraph). Budget: EUR 10-20 per month, enforced per run by `MAX_EVAL_COST_EUR`.
+- **Why:** fits the budget while keeping a stronger model for the reported numbers. LiteLLM 1.112.2 lists both models with Anthropic's list prices, so cost per call comes from LiteLLM as the brief planned.
+- **Known API constraints to respect:** Sonnet 5.5 rejects forced `tool_choice` (`any`/`tool`) and non-default `temperature`; the final proposal therefore uses structured output, not a forced tool call.
+- **Alternatives:** Opus 5.5 for the final run (roughly twice Sonnet's price; over budget for a full comparison); `langchain-anthropic` directly (kept as the fallback if LiteLLM falls behind the API).
+
+## D7: Langfuse Cloud, EU region (2026-12-05)
+
+- **What:** tracing goes to Langfuse Cloud's EU region (`https://cloud.langfuse.com`), free Hobby tier.
+- **Why:** EU data region (the user is in Germany); no extra containers to run.
+- **Alternatives:** self-hosted Langfuse v3 (needs ClickHouse, Redis and MinIO locally); Arize Phoenix (fallback named in the brief).
