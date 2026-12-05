@@ -121,10 +121,18 @@ def create_app(
             "WHERE event_id = %s OR proposal_id = %s ORDER BY id",
             (row["event_id"], pid),
         ).fetchall()
+        # Open: what would change, read live. Decided: the diff recorded when it ran, because
+        # re-reading the ERP after the write would show the new value as "before".
+        recorded = next(
+            (a["detail"]["diff"] for a in reversed(audit) if "diff" in (a["detail"] or {})),
+            None,
+        )
+        decided = row["status"] not in OPEN
         return {
             "proposal": row,
             "event": event,
-            "diff": compute_diff(_proposal_model(row), erp()),
+            "diff": recorded if decided and recorded else compute_diff(_proposal_model(row), erp()),
+            "diff_source": "recorded" if decided and recorded else "live",
             "executable": row["action"] in EXECUTABLE,
             "audit": audit,
         }
@@ -177,7 +185,12 @@ def create_app(
             actor,
             event_id=row["event_id"],
             proposal_id=pid,
-            detail={"reason": body.reason, "edited": edited, "tier": decision.tier},
+            detail={
+                "reason": body.reason,
+                "edited": edited,
+                "tier": decision.tier,
+                "diff": compute_diff(proposal, erp()),  # before the write runs
+            },
         )
         if proposal.action in DRAFTS or proposal.action in MANUAL:
             status = "approved"

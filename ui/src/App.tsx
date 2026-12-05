@@ -98,7 +98,7 @@ function Inbox({
 
 // ---------------------------------------------------------------- diff
 
-function DiffTable({ diff }: { diff: Diff }) {
+function DiffTable({ diff, after = "After approval" }: { diff: Diff; after?: string }) {
   return (
     <div className={`diff ${diff.kind}`}>
       {diff.changes.length > 0 && (
@@ -107,8 +107,8 @@ function DiffTable({ diff }: { diff: Diff }) {
             <tr>
               <th>Record</th>
               <th>Field</th>
-              <th>Now</th>
-              <th>After approval</th>
+              <th>{after === "After approval" ? "Now" : "Before"}</th>
+              <th>{after}</th>
             </tr>
           </thead>
           <tbody>
@@ -236,6 +236,14 @@ function ProposalDetail({
     );
 
   const shownDiff = editing && checked ? checked.diff : d.diff;
+  const recorded = d.diff_source === "recorded";
+  const diffTitle = open
+    ? `What changes in the ERP${editing && checked ? " (edited)" : ""}`
+    : recorded
+      ? "What changed in the ERP (recorded when it ran)"
+      : p.status === "rejected"
+        ? "Rejected: nothing changed. The proposal, against the ERP today:"
+        : "Proposed change, against the ERP today";
 
   return (
     <section className="detail">
@@ -286,8 +294,8 @@ function ProposalDetail({
       </div>
 
       <div className="card">
-        <h3>What changes in the ERP{editing && checked ? " (edited)" : ""}</h3>
-        <DiffTable diff={shownDiff} />
+        <h3>{diffTitle}</h3>
+        <DiffTable diff={shownDiff} after={recorded ? "After" : "After approval"} />
       </div>
 
       {open && (

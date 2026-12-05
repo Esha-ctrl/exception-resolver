@@ -82,6 +82,11 @@ def test_approve_executes_through_a_consumed_human_token(client, db, erp):
     assert r.status_code == 200 and r.json()["status"] == "executed"
     assert erp.get_sales_order(so.name).lines[0].qty == new_qty
     assert isinstance(r.json()["result"], str) and so.name in r.json()["result"]
+    # once decided, the detail shows the diff recorded before the write, not a live re-read
+    d = client.get(f"/api/proposals/{pid}").json()
+    change = d["diff"]["changes"][0]
+    assert d["diff_source"] == "recorded"
+    assert (change["before"], change["after"]) == (new_qty - 2, new_qty)
     audit = client.get("/api/audit").json()
     assert {a["case_id"] for a in audit if a["proposal_id"] == pid} == {"T-1"}
     token = db.execute("SELECT * FROM approvals WHERE proposal_id = %s", (pid,)).fetchone()

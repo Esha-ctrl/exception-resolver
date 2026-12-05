@@ -27,6 +27,7 @@ from langchain_mcp_adapters.tools import load_mcp_tools
 from agents.llm import LLM, LiteLLMChat, TracedLLM
 from agents.multi_agent import SPECIALISTS, run_multi_agent
 from agents.single_agent import run_single_agent
+from api.diff import compute_diff
 from appdb import store
 from appdb.approvals import canonical_params, issue_approval
 from common import tracing
@@ -66,6 +67,7 @@ async def process_event(
     else:
         result = await run_single_agent(event, llm, agent_tools)
     p = result.proposal
+    variant = "multi" if isinstance(agent_tools, dict) else "single"
     store.audit(
         conn,
         "agent_finished",
@@ -78,7 +80,7 @@ async def process_event(
             "cost_usd": round(result.cost_usd, 6),
             "latency_ms": result.latency_ms,
             "model": llm.model,
-            "variant": "multi" if isinstance(agent_tools, dict) else "single",
+            "variant": variant,
             "route": getattr(result, "route", None),
         },
     )
@@ -86,7 +88,7 @@ async def process_event(
     pid = store.insert_proposal(
         conn,
         event_id=eid,
-        variant="single",
+        variant=variant,
         model=llm.model,
         action=p.action,
         params=p.params,
@@ -141,7 +143,7 @@ async def process_event(
             "worker",
             event_id=eid,
             proposal_id=pid,
-            detail={"action": p.action},
+            detail={"action": p.action, "diff": compute_diff(p, erp)},
         )
     else:
         token = issue_approval(
@@ -153,6 +155,7 @@ async def process_event(
             issued_by="policy",
         )
         args = {**canonical_params(p.action, p.params), "approval_id": token}
+        diff = compute_diff(p, erp)  # before the write, so "before" is what was there
         out = await executor_tools[p.action].ainvoke(args)
         text = out if isinstance(out, str) else str(out)
         failed = "Error" in text[:200]
@@ -163,7 +166,7 @@ async def process_event(
             "worker",
             event_id=eid,
             proposal_id=pid,
-            detail={"result": text[:500]},
+            detail={"result": text[:500], "diff": diff},
         )
 
     store.update_proposal(conn, pid, status=status)

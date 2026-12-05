@@ -66,6 +66,7 @@ export interface Detail {
     payload: Record<string, unknown>;
   };
   diff: Diff;
+  diff_source: "live" | "recorded";
   executable: boolean;
   audit: AuditRow[];
 }
