@@ -25,13 +25,13 @@ jobs:
       MODEL_AGENT: claude-haiku-5-5
       MAX_EVAL_COST_EUR: "0.50"
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
       - run: uv sync --locked
       - name: Eval (capped by MAX_EVAL_COST_EUR)
         run: uv run python -m evals.runner --split dev --variant single --limit ${{ inputs.limit || '20' }}
       - run: uv run python -m evals.report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: eval-smoke-results
           path: results/
