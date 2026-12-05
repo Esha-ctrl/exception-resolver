@@ -157,3 +157,5 @@ def test_report_from_results_file(tmp_path):
     assert "| Action accuracy | 100.0% | 100.0% – 100.0% |" in md
     for t in res["per_type"]:
         assert f"| {t} |" in md
+    for a in res["per_action"]:
+        assert f"| {a} | " in md

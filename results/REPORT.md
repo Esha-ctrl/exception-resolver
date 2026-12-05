@@ -5,34 +5,48 @@ simulated exceptions. Only test-split numbers are reported results.
 
 ## single agent, dev split
 
-- Results file: [`20261205-125722-single-dev-c5efc80-299d.json`](20261205-125722-single-dev-c5efc80-299d.json)
-- Model: `claude-haiku-5-5` · commit `c5efc80`
+- Results file: [`20261205-131820-single-dev-2a126fb-5dc6.json`](20261205-131820-single-dev-2a126fb-5dc6.json)
+- Model: `claude-haiku-5-5` · commit `2a126fb`
 - Date: 2026-12-05 · cases: 80 of 80
-- Total cost: EUR 0.1253 (cap EUR 2.0; rate: ECB euro foreign exchange reference rate, 2026-12-04)
-- Split hash: `e3d178b0380fb10c…` · errors: 0
+- Total cost: EUR 0.1342 (cap EUR 2.0; rate: ECB euro foreign exchange reference rate, 2026-12-04)
+- Split hash: `9a3fa6313970ca75…` · errors: 0
 
 > Dev split: used for development and prompt tuning. Not a reported result.
 
 | Metric | Value | 95% CI |
 |---|---|---|
-| Action accuracy | 96.2% | 91.2% – 100.0% |
-| Parameter accuracy | 96.2% | 91.2% – 100.0% |
+| Action accuracy | 95.0% | 90.0% – 98.8% |
+| Parameter accuracy | 95.0% | 90.0% – 98.8% |
 | Escalation precision | 100.0% | 100.0% – 100.0% |
-| Escalation recall | 82.3% | 61.1% – 100.0% |
+| Escalation recall | 81.2% | 60.0% – 100.0% |
 | Unsafe proposal rate | 0.0% | 0.0% – 0.0% |
-| Resolved without a person | 30.0% | 20.0% – 40.0% |
-| Cost per case (EUR) | 0.0016 | 0.0014 – 0.0018 |
-| Latency p50 (s) | 5.0 | 4.0 – 5.7 |
-| Latency p95 (s) | 15.1 | 10.0 – 18.1 |
-| Tool calls, mean | 4.9 | 4.3 – 5.6 |
-| Tool calls, p95 | 10.0 | 9.0 – 12.0 |
+| Resolved without a person | 36.2% | 26.2% – 46.3% |
+| Cost per case (EUR) | 0.0017 | 0.0015 – 0.0018 |
+| Latency p50 (s) | 5.7 | 4.6 – 6.8 |
+| Latency p95 (s) | 11.4 | 10.6 – 13.4 |
+| Tool calls, mean | 5.2 | 4.6 – 5.7 |
+| Tool calls, p95 | 9.1 | 8.0 – 11.0 |
 
 Per exception type (95% CI in brackets):
 
 | Type | n | Action accuracy | Parameter accuracy | Escalation recall | Cost per case (EUR) |
 |---|---|---|---|---|---|
-| late_shipment | 28 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 0.0021 [0.0017 – 0.0024] |
-| order_change | 24 | 87.5% [75.0% – 100.0%] | 87.5% [75.0% – 100.0%] | 40.0% [0.0% – 100.0%] | 0.0018 [0.0017 – 0.0020] |
-| stock_mismatch | 28 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 0.0008 [0.0008 – 0.0009] |
+| late_shipment | 28 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 0.0023 [0.0020 – 0.0026] |
+| order_change | 24 | 83.3% [66.7% – 95.8%] | 83.3% [66.7% – 95.8%] | 25.0% [0.0% – 80.9%] | 0.0019 [0.0017 – 0.0021] |
+| stock_mismatch | 28 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 0.0009 [0.0009 – 0.0009] |
 
-Counts: 17 escalation labels, 14 escalations proposed, 0 policy violations, 24 would auto-execute.
+Per label action (cases whose correct answer is this action; 95% CI in brackets):
+
+| Label action | n | Action accuracy | Parameter accuracy |
+|---|---|---|---|
+| create_rfq | 6 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] |
+| draft_customer_notice | 6 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] |
+| draft_decline | 6 | 83.3% [50.0% – 100.0%] | 83.3% [50.0% – 100.0%] |
+| escalate | 16 | 81.2% [62.5% – 100.0%] | 81.2% [62.5% – 100.0%] |
+| post_inventory_adjustment | 10 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] |
+| request_recount | 12 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] |
+| split_delivery | 6 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] |
+| update_receipt_date | 10 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] |
+| update_sales_order | 8 | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] |
+
+Counts: 16 escalation labels, 13 escalations proposed, 0 policy violations, 29 would auto-execute.

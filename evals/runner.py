@@ -245,6 +245,7 @@ def build_results(
         "metrics": ev["metrics"],
         "ci95": ev["ci95"],
         "per_type": ev["per_type"],
+        "per_action": ev["per_action"],
         "counts": ev["counts"],
         "cost_eur": round(sum(r["cost_eur"] for r in records), 6),
         "cost_usd": round(sum(r["cost_usd"] for r in records), 6),

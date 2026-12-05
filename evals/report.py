@@ -58,6 +58,17 @@ def latest_results(results_dir: Path = RESULTS_DIR) -> list[Path]:
     return [p for _, p in sorted(newest.values(), key=lambda v: v[1].name)]
 
 
+def _per_action_from_cases(path: Path) -> dict | None:
+    """Older results files lack per_action; derive it from the run's own cases file."""
+    cases_file = path.with_name(path.stem + ".cases.jsonl")
+    if not cases_file.exists():
+        return None
+    from evals.metrics import evaluate_cases
+
+    rows = [json.loads(ln) for ln in cases_file.read_text(encoding="utf-8").splitlines() if ln]
+    return evaluate_cases(rows)["per_action"] if rows else None
+
+
 def section(r: dict[str, Any], path: Path) -> list[str]:
     kinds = {k: kind for k, _, kind in ROWS}
     out = [
@@ -95,6 +106,21 @@ def section(r: dict[str, Any], path: Path) -> list[str]:
             if k in PER_TYPE_COLS
         ]
         out.append(f"| {t} | {s['n']} | " + " | ".join(cells) + " |")
+    per_action = r.get("per_action") or _per_action_from_cases(path)
+    if per_action:
+        out += [
+            "",
+            "Per label action (cases whose correct answer is this action; 95% CI in brackets):",
+            "",
+            "| Label action | n | Action accuracy | Parameter accuracy |",
+            "|---|---|---|---|",
+        ]
+        for a, s in per_action.items():
+            cells = [
+                f"{fmt(s['metrics'][k], 'pct')} [{fmt_ci(s['ci95'][k], 'pct')}]"
+                for k in ("action_accuracy", "param_accuracy")
+            ]
+            out.append(f"| {a} | {s['n']} | " + " | ".join(cells) + " |")
     c = r.get("counts", {})
     if c:
         out += [
