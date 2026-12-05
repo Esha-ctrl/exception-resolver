@@ -25,6 +25,7 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
+from contextlib import AsyncExitStack
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,7 @@ from langchain_mcp_adapters.tools import load_mcp_tools
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from agents.llm import LLM, LiteLLMChat, LLMReply
+from agents.multi_agent import EXPECTED_ROUTE, SPECIALISTS, run_multi_agent
 from agents.single_agent import run_single_agent
 from common.env import ROOT, load_env
 from erp.memory_adapter import InMemoryAdapter
@@ -43,7 +45,7 @@ from policy import evaluate
 
 RESULTS_DIR = ROOT / "results"
 ECB_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
-VARIANTS = {"single"}
+VARIANTS = {"single", "multi"}
 
 
 class BudgetExceeded(RuntimeError):
@@ -122,10 +124,26 @@ async def run_case(case: dict, variant: str, llm: LLM) -> dict[str, Any]:
         "type": case["type"],
         "label": case["label"],
     }
-    server = build_server("single", erp)
-    async with create_connected_server_and_client_session(server) as session:
-        tools = await load_mcp_tools(session)
-        result = await run_single_agent(case["event"], llm, tools)
+    async with AsyncExitStack() as stack:
+
+        async def scoped_tools(scope: str) -> list:
+            session = await stack.enter_async_context(
+                create_connected_server_and_client_session(build_server(scope, erp))
+            )
+            return await load_mcp_tools(session)
+
+        if variant == "single":
+            result = await run_single_agent(case["event"], llm, await scoped_tools("single"))
+        else:  # one MCP session per specialist, each with only its own scope
+            tools = {name: await scoped_tools(name) for name in SPECIALISTS}
+            result = await run_multi_agent(case["event"], llm, tools)
+            expected = EXPECTED_ROUTE[case["type"]]
+            record.update(
+                route=result.route,
+                expected_route=expected,
+                route_reason=result.route_reason,
+                agents=result.agents,
+            )
     decision = evaluate(result.proposal, erp)
     record.update(
         proposal=result.proposal.model_dump(mode="json"),

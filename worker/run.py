@@ -24,6 +24,7 @@ from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
 
 from agents.llm import LLM, LiteLLMChat
+from agents.multi_agent import SPECIALISTS, run_multi_agent
 from agents.single_agent import run_single_agent
 from appdb import store
 from appdb.approvals import canonical_params, issue_approval
@@ -45,12 +46,23 @@ def _server(scope: str) -> dict[str, Any]:
 
 
 async def process_event(
-    event: dict, *, conn, erp: ERPAdapter, llm: LLM, agent_tools: list, executor_tools: dict
+    event: dict,
+    *,
+    conn,
+    erp: ERPAdapter,
+    llm: LLM,
+    agent_tools: list | dict[str, list],
+    executor_tools: dict,
 ) -> dict:
+    """agent_tools: a list runs the single agent; a dict of specialist -> tools runs the
+    multi-agent variant (supervisor + specialists)."""
     eid = event["id"]
     store.audit(conn, "event_claimed", "worker", event_id=eid, detail={"case_id": event["case_id"]})
 
-    result = await run_single_agent(event, llm, agent_tools)
+    if isinstance(agent_tools, dict):
+        result = await run_multi_agent(event, llm, agent_tools)
+    else:
+        result = await run_single_agent(event, llm, agent_tools)
     p = result.proposal
     store.audit(
         conn,
@@ -64,6 +76,8 @@ async def process_event(
             "cost_usd": round(result.cost_usd, 6),
             "latency_ms": result.latency_ms,
             "model": llm.model,
+            "variant": "multi" if isinstance(agent_tools, dict) else "single",
+            "route": getattr(result, "route", None),
         },
     )
 
@@ -163,15 +177,24 @@ async def process_event(
     }
 
 
-async def run(max_events: int | None = None, llm: LLM | None = None) -> list[dict]:
+async def run(
+    max_events: int | None = None, llm: LLM | None = None, variant: str = "single"
+) -> list[dict]:
     conn = store.connect()
     store.init_schema(conn)
     erp = get_erp()
     llm = llm or LiteLLMChat()
-    client = MultiServerMCPClient({"agent": _server("single"), "executor": _server("executor")})
+    agent_scopes = ["single"] if variant == "single" else list(SPECIALISTS)
+    client = MultiServerMCPClient(
+        {**{s: _server(s) for s in agent_scopes}, "executor": _server("executor")}
+    )
     done: list[dict] = []
     async with AsyncExitStack() as stack:
-        agent_tools = await load_mcp_tools(await stack.enter_async_context(client.session("agent")))
+        scoped = {
+            s: await load_mcp_tools(await stack.enter_async_context(client.session(s)))
+            for s in agent_scopes
+        }
+        agent_tools = scoped["single"] if variant == "single" else scoped
         exec_session = await stack.enter_async_context(client.session("executor"))
         executor_tools = {t.name: t for t in await load_mcp_tools(exec_session)}
         while max_events is None or len(done) < max_events:
@@ -222,8 +245,9 @@ def main(argv: list[str] | None = None) -> int:
     load_env()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--max", type=int, default=None, help="process at most N events")
+    ap.add_argument("--variant", choices=["single", "multi"], default="single")
     args = ap.parse_args(argv)
-    rows = asyncio.run(run(args.max))
+    rows = asyncio.run(run(args.max, variant=args.variant))
     total = sum(r["cost_usd"] for r in rows)
     print(
         f"processed {len(rows)} events, total LLM cost ${total:.4f} "

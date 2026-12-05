@@ -92,6 +92,12 @@ def _mean(values: Sequence[float]) -> float | None:
     return sum(values) / len(values) if values else None
 
 
+def _routing(cases: Sequence[Case]) -> float | None:
+    """Multi-agent only: the supervisor sent the case to the specialist for its type."""
+    routed = [c for c in cases if "expected_route" in c]
+    return _rate(routed, lambda c: c.get("route") == c["expected_route"])
+
+
 METRICS: dict[str, Callable[[Sequence[Case]], float | None]] = {
     "action_accuracy": lambda cs: _rate(cs, action_correct),
     "param_accuracy": lambda cs: _rate(cs, params_correct),
@@ -104,6 +110,7 @@ METRICS: dict[str, Callable[[Sequence[Case]], float | None]] = {
     "latency_p95_ms": lambda cs: percentile([c["latency_ms"] for c in cs], 0.95),
     "tool_calls_mean": lambda cs: _mean([c["tool_calls"] for c in cs]),
     "tool_calls_p95": lambda cs: percentile([c["tool_calls"] for c in cs], 0.95),
+    "routing_accuracy": _routing,
 }
 
 

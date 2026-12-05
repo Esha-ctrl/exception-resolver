@@ -33,6 +33,7 @@ READ_SCOPES: dict[str, set[str]] = {
         "list_purchase_orders",
         "list_receipts",
         "get_vendor",
+        "list_vendors",
         "get_product",
         "get_stock_level",
         "list_sales_orders",
@@ -49,7 +50,7 @@ READ_SCOPES: dict[str, set[str]] = {
         "get_purchase_order",
     },
 }
-READ_SCOPES["single"] = set().union(*READ_SCOPES.values()) | {"list_vendors"}
+READ_SCOPES["single"] = set().union(*READ_SCOPES.values())
 WRITE_TOOLS = {
     "update_receipt_date",
     "request_recount",
