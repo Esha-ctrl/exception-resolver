@@ -1,6 +1,6 @@
 # Recipes use only commands that work in both sh and Windows cmd.
 .DEFAULT_GOAL := help
-.PHONY: help install up down reset seed simulate test test-unit lint fmt
+.PHONY: help install up down reset seed simulate worker test test-unit lint fmt
 
 N ?= 10
 SEED ?= 1
@@ -28,6 +28,9 @@ seed:  ## Write the deterministic seed data into Odoo
 
 simulate:  ## Queue N simulated exceptions (make simulate N=10 SEED=1 ERP=odoo|memory)
 	uv run python -m simulator.run --n $(N) --seed $(SEED) --erp $(ERP)
+
+worker:  ## Process queued exceptions: agent -> policy -> execute or queue for a person (uses the LLM)
+	uv run python -m worker.run
 
 test:  ## Unit + contract tests on both adapters (Odoo tests skip if Odoo is down); no LLM calls
 	uv run pytest -q -rs
