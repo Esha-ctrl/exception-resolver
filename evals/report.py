@@ -69,6 +69,17 @@ def _per_action_from_cases(path: Path) -> dict | None:
     return evaluate_cases(rows)["per_action"] if rows else None
 
 
+def _cache_line(r: dict) -> str:
+    if "prompt_cache" not in r:
+        return "- Prompt caching: not recorded (run before caching was added; it was off)"
+    t = r["tokens"]
+    share = t["cache_read_tokens"] / t["input_tokens"] if t["input_tokens"] else 0
+    return (
+        f"- Prompt caching: {'on' if r['prompt_cache'] else 'off'} · "
+        f"{share:.0%} of {t['input_tokens']:,} input tokens read from cache"
+    )
+
+
 def section(r: dict[str, Any], path: Path) -> list[str]:
     kinds = {k: kind for k, _, kind in ROWS}
     out = [
@@ -82,6 +93,7 @@ def section(r: dict[str, Any], path: Path) -> list[str]:
         f"- Total cost: EUR {r['cost_eur']:.4f} (cap EUR {r.get('max_eval_cost_eur', 'n/a')}; "
         f"rate: {r.get('usd_to_eur', {}).get('source', 'n/a')})",
         f"- Split hash: `{r['split_hash'][:16]}…` · errors: {r.get('n_errors', 0)}",
+        _cache_line(r),
         "",
     ]
     if r["split"] == "dev":

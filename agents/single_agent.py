@@ -59,6 +59,8 @@ class State(TypedDict, total=False):
     cost_usd: float
     input_tokens: int
     output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
     trace: list[dict]
     proposal: ResolutionProposal | None
     stop_reason: str
@@ -74,6 +76,8 @@ class AgentResult:
     output_tokens: int
     latency_ms: int
     trace: list[dict] = field(default_factory=list)
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 def _event_text(event: dict) -> str:
@@ -101,6 +105,8 @@ def build_graph(llm: LLM, tools: list[BaseTool], max_tool_calls: int = MAX_TOOL_
             "cost_usd": state.get("cost_usd", 0.0) + reply.cost_usd,
             "input_tokens": state.get("input_tokens", 0) + reply.input_tokens,
             "output_tokens": state.get("output_tokens", 0) + reply.output_tokens,
+            "cache_read_tokens": state.get("cache_read_tokens", 0) + reply.cache_read_tokens,
+            "cache_write_tokens": state.get("cache_write_tokens", 0) + reply.cache_write_tokens,
         }
 
     async def tools_node(state: State) -> State:
@@ -191,12 +197,24 @@ async def run_single_agent(
     today: date = ANCHOR_DATE,
     max_tool_calls: int = MAX_TOOL_CALLS,
 ) -> AgentResult:
+    return await run_agent(event, llm, tools, system_prompt(today, load_config()), max_tool_calls)
+
+
+async def run_agent(
+    event: dict,
+    llm: LLM,
+    tools: list[BaseTool],
+    system: str,
+    max_tool_calls: int = MAX_TOOL_CALLS,
+) -> AgentResult:
+    """The investigate-then-submit loop with a given system prompt and tool set. Used by the
+    single agent and by each specialist of the multi-agent variant."""
     graph = build_graph(llm, tools, max_tool_calls)
     start = time.perf_counter()
     state: State = await graph.ainvoke(
         {
             "messages": [
-                {"role": "system", "content": system_prompt(today, load_config())},
+                {"role": "system", "content": system},
                 {"role": "user", "content": _event_text(event)},
             ]
         },
@@ -211,4 +229,6 @@ async def run_single_agent(
         output_tokens=state.get("output_tokens", 0),
         latency_ms=int((time.perf_counter() - start) * 1000),
         trace=state.get("trace", []),
+        cache_read_tokens=state.get("cache_read_tokens", 0),
+        cache_write_tokens=state.get("cache_write_tokens", 0),
     )
