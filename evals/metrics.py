@@ -157,7 +157,10 @@ def evaluate_cases(cases: Sequence[Case]) -> dict[str, Any]:
         "escalation_labels": sum(c["label"]["escalate"] for c in cases),
         "escalations_proposed": sum(predicted_escalate(c) for c in cases),
         "policy_violations": sum(not c["policy"]["ok"] for c in cases),
-        "auto_executed": sum(bool(c["policy"]["auto_execute"]) for c in cases),
+        # escalations are Tier 0 in policy but always go to a person (worker routes them first)
+        "auto_executed": sum(
+            bool(c["policy"]["auto_execute"]) and not predicted_escalate(c) for c in cases
+        ),
     }
     return {
         "n": overall["n"],
