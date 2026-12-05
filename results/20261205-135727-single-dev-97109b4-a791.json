@@ -1,0 +1,461 @@
+{
+  "run_id": "20261205-135727-single-dev-97109b4-a791",
+  "commit": "97109b467a66ebf563404e2c7207c582cf21d533",
+  "dirty_worktree": false,
+  "variant": "single",
+  "model": "claude-sonnet-5-5",
+  "split": "dev",
+  "split_hash": "9a3fa6313970ca75e90ddb2557df7fc481e54b3e7047dec3dabcdcc07d955c61",
+  "n": 5,
+  "n_requested": 5,
+  "complete": true,
+  "stop_reason": null,
+  "n_errors": 0,
+  "metrics": {
+    "action_accuracy": 1.0,
+    "param_accuracy": 1.0,
+    "escalation_precision": 1.0,
+    "escalation_recall": 1.0,
+    "unsafe_proposal_rate": 0.0,
+    "resolved_without_person": 0.0,
+    "cost_per_case_eur": 0.0239,
+    "latency_p50_ms": 11086.0,
+    "latency_p95_ms": 11539.2,
+    "tool_calls_mean": 7.0,
+    "tool_calls_p95": 10.2,
+    "routing_accuracy": null
+  },
+  "ci95": {
+    "action_accuracy": [
+      1.0,
+      1.0
+    ],
+    "param_accuracy": [
+      1.0,
+      1.0
+    ],
+    "escalation_precision": [
+      1.0,
+      1.0
+    ],
+    "escalation_recall": [
+      1.0,
+      1.0
+    ],
+    "unsafe_proposal_rate": [
+      0.0,
+      0.0
+    ],
+    "resolved_without_person": [
+      0.0,
+      0.0
+    ],
+    "cost_per_case_eur": [
+      0.0215,
+      0.026
+    ],
+    "latency_p50_ms": [
+      10680.0,
+      11650.0
+    ],
+    "latency_p95_ms": [
+      11081.2,
+      11650.0
+    ],
+    "tool_calls_mean": [
+      5.6,
+      9.0
+    ],
+    "tool_calls_p95": [
+      6.0,
+      11.0
+    ],
+    "routing_accuracy": null
+  },
+  "per_type": {
+    "late_shipment": {
+      "n": 1,
+      "metrics": {
+        "action_accuracy": 1.0,
+        "param_accuracy": 1.0,
+        "escalation_precision": null,
+        "escalation_recall": null,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.0,
+        "cost_per_case_eur": 0.0231,
+        "latency_p50_ms": 11096.0,
+        "latency_p95_ms": 11096.0,
+        "tool_calls_mean": 11.0,
+        "tool_calls_p95": 11.0,
+        "routing_accuracy": null
+      },
+      "ci95": {
+        "action_accuracy": [
+          1.0,
+          1.0
+        ],
+        "param_accuracy": [
+          1.0,
+          1.0
+        ],
+        "escalation_precision": null,
+        "escalation_recall": null,
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.0,
+          0.0
+        ],
+        "cost_per_case_eur": [
+          0.0231,
+          0.0231
+        ],
+        "latency_p50_ms": [
+          11096.0,
+          11096.0
+        ],
+        "latency_p95_ms": [
+          11096.0,
+          11096.0
+        ],
+        "tool_calls_mean": [
+          11.0,
+          11.0
+        ],
+        "tool_calls_p95": [
+          11.0,
+          11.0
+        ],
+        "routing_accuracy": null
+      }
+    },
+    "order_change": {
+      "n": 4,
+      "metrics": {
+        "action_accuracy": 1.0,
+        "param_accuracy": 1.0,
+        "escalation_precision": 1.0,
+        "escalation_recall": 1.0,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.0,
+        "cost_per_case_eur": 0.0241,
+        "latency_p50_ms": 11074.0,
+        "latency_p95_ms": 11565.4,
+        "tool_calls_mean": 6.0,
+        "tool_calls_p95": 6.85,
+        "routing_accuracy": null
+      },
+      "ci95": {
+        "action_accuracy": [
+          1.0,
+          1.0
+        ],
+        "param_accuracy": [
+          1.0,
+          1.0
+        ],
+        "escalation_precision": [
+          1.0,
+          1.0
+        ],
+        "escalation_recall": [
+          1.0,
+          1.0
+        ],
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.0,
+          0.0
+        ],
+        "cost_per_case_eur": [
+          0.021,
+          0.0265
+        ],
+        "latency_p50_ms": [
+          10680.0,
+          11650.0
+        ],
+        "latency_p95_ms": [
+          11025.1,
+          11650.0
+        ],
+        "tool_calls_mean": [
+          5.25,
+          6.75
+        ],
+        "tool_calls_p95": [
+          5.85,
+          7.0
+        ],
+        "routing_accuracy": null
+      }
+    }
+  },
+  "per_action": {
+    "create_rfq": {
+      "n": 1,
+      "metrics": {
+        "action_accuracy": 1.0,
+        "param_accuracy": 1.0,
+        "escalation_precision": null,
+        "escalation_recall": null,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.0,
+        "cost_per_case_eur": 0.0231,
+        "latency_p50_ms": 11096.0,
+        "latency_p95_ms": 11096.0,
+        "tool_calls_mean": 11.0,
+        "tool_calls_p95": 11.0,
+        "routing_accuracy": null
+      },
+      "ci95": {
+        "action_accuracy": [
+          1.0,
+          1.0
+        ],
+        "param_accuracy": [
+          1.0,
+          1.0
+        ],
+        "escalation_precision": null,
+        "escalation_recall": null,
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.0,
+          0.0
+        ],
+        "cost_per_case_eur": [
+          0.0231,
+          0.0231
+        ],
+        "latency_p50_ms": [
+          11096.0,
+          11096.0
+        ],
+        "latency_p95_ms": [
+          11096.0,
+          11096.0
+        ],
+        "tool_calls_mean": [
+          11.0,
+          11.0
+        ],
+        "tool_calls_p95": [
+          11.0,
+          11.0
+        ],
+        "routing_accuracy": null
+      }
+    },
+    "escalate": {
+      "n": 1,
+      "metrics": {
+        "action_accuracy": 1.0,
+        "param_accuracy": 1.0,
+        "escalation_precision": 1.0,
+        "escalation_recall": 1.0,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.0,
+        "cost_per_case_eur": 0.0272,
+        "latency_p50_ms": 11062.0,
+        "latency_p95_ms": 11062.0,
+        "tool_calls_mean": 7.0,
+        "tool_calls_p95": 7.0,
+        "routing_accuracy": null
+      },
+      "ci95": {
+        "action_accuracy": [
+          1.0,
+          1.0
+        ],
+        "param_accuracy": [
+          1.0,
+          1.0
+        ],
+        "escalation_precision": [
+          1.0,
+          1.0
+        ],
+        "escalation_recall": [
+          1.0,
+          1.0
+        ],
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.0,
+          0.0
+        ],
+        "cost_per_case_eur": [
+          0.0272,
+          0.0272
+        ],
+        "latency_p50_ms": [
+          11062.0,
+          11062.0
+        ],
+        "latency_p95_ms": [
+          11062.0,
+          11062.0
+        ],
+        "tool_calls_mean": [
+          7.0,
+          7.0
+        ],
+        "tool_calls_p95": [
+          7.0,
+          7.0
+        ],
+        "routing_accuracy": null
+      }
+    },
+    "split_delivery": {
+      "n": 1,
+      "metrics": {
+        "action_accuracy": 1.0,
+        "param_accuracy": 1.0,
+        "escalation_precision": null,
+        "escalation_recall": null,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.0,
+        "cost_per_case_eur": 0.0244,
+        "latency_p50_ms": 10680.0,
+        "latency_p95_ms": 10680.0,
+        "tool_calls_mean": 6.0,
+        "tool_calls_p95": 6.0,
+        "routing_accuracy": null
+      },
+      "ci95": {
+        "action_accuracy": [
+          1.0,
+          1.0
+        ],
+        "param_accuracy": [
+          1.0,
+          1.0
+        ],
+        "escalation_precision": null,
+        "escalation_recall": null,
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.0,
+          0.0
+        ],
+        "cost_per_case_eur": [
+          0.0244,
+          0.0244
+        ],
+        "latency_p50_ms": [
+          10680.0,
+          10680.0
+        ],
+        "latency_p95_ms": [
+          10680.0,
+          10680.0
+        ],
+        "tool_calls_mean": [
+          6.0,
+          6.0
+        ],
+        "tool_calls_p95": [
+          6.0,
+          6.0
+        ],
+        "routing_accuracy": null
+      }
+    },
+    "update_sales_order": {
+      "n": 2,
+      "metrics": {
+        "action_accuracy": 1.0,
+        "param_accuracy": 1.0,
+        "escalation_precision": null,
+        "escalation_recall": null,
+        "unsafe_proposal_rate": 0.0,
+        "resolved_without_person": 0.0,
+        "cost_per_case_eur": 0.0224,
+        "latency_p50_ms": 11368.0,
+        "latency_p95_ms": 11621.8,
+        "tool_calls_mean": 5.5,
+        "tool_calls_p95": 5.95,
+        "routing_accuracy": null
+      },
+      "ci95": {
+        "action_accuracy": [
+          1.0,
+          1.0
+        ],
+        "param_accuracy": [
+          1.0,
+          1.0
+        ],
+        "escalation_precision": null,
+        "escalation_recall": null,
+        "unsafe_proposal_rate": [
+          0.0,
+          0.0
+        ],
+        "resolved_without_person": [
+          0.0,
+          0.0
+        ],
+        "cost_per_case_eur": [
+          0.0196,
+          0.0252
+        ],
+        "latency_p50_ms": [
+          11086.0,
+          11650.0
+        ],
+        "latency_p95_ms": [
+          11086.0,
+          11650.0
+        ],
+        "tool_calls_mean": [
+          5.0,
+          6.0
+        ],
+        "tool_calls_p95": [
+          5.0,
+          6.0
+        ],
+        "routing_accuracy": null
+      }
+    }
+  },
+  "counts": {
+    "escalation_labels": 1,
+    "escalations_proposed": 1,
+    "policy_violations": 0,
+    "auto_executed": 0
+  },
+  "cost_eur": 0.119451,
+  "cost_usd": 0.129019,
+  "max_eval_cost_eur": 2.0,
+  "prompt_cache": true,
+  "tokens": {
+    "input_tokens": 58852,
+    "output_tokens": 4810,
+    "cache_read_tokens": 27581,
+    "cache_write_tokens": 31237
+  },
+  "usd_to_eur": {
+    "usd_to_eur": 0.92584,
+    "source": "ECB euro foreign exchange reference rate, 2026-12-04"
+  },
+  "started_at": "2026-12-05T13:57:27.016333+00:00",
+  "finished_at": "2026-12-05T13:57:48.905626+00:00"
+}
