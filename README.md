@@ -214,3 +214,4 @@ make replay                  # re-export replay/ from the results files (no LLM 
 - [Rationale grading sheet](docs/judge-review.md)
 - [User testing](docs/user-testing.md)
 - [Prerequisites](PREREQUISITES.md)
+- [Reinstalling on a new machine](REINSTALL.md)
