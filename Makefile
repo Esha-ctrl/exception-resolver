@@ -1,6 +1,10 @@
 # Recipes use only commands that work in both sh and Windows cmd.
 .DEFAULT_GOAL := help
-.PHONY: help install up down reset seed test test-unit lint fmt
+.PHONY: help install up down reset seed simulate test test-unit lint fmt
+
+N ?= 10
+SEED ?= 1
+ERP ?= odoo
 
 help:  ## List targets
 	@uv run python -c "import re;[print(f'{m[0]:<12}{m[1]}') for m in re.findall(r'^([a-z-]+):.*?## (.*)$$', open('Makefile').read(), re.M)]"
@@ -21,6 +25,9 @@ reset:  ## Wipe ALL data (Odoo + app DB), start fresh and reseed
 
 seed:  ## Write the deterministic seed data into Odoo
 	uv run python -m erp.seed_odoo
+
+simulate:  ## Queue N simulated exceptions (make simulate N=10 SEED=1 ERP=odoo|memory)
+	uv run python -m simulator.run --n $(N) --seed $(SEED) --erp $(ERP)
 
 test:  ## Unit + contract tests on both adapters (Odoo tests skip if Odoo is down); no LLM calls
 	uv run pytest -q -rs
