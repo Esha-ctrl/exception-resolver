@@ -72,7 +72,7 @@ Parameters: open sales order and line, new quantity (+10% to +60%), optionally a
 
 ## Hand review (M3)
 
-Done on 2026-12-05 by the project owner, using [labelling-review.md](labelling-review.md):
+Done on 2026-12-05 by the project owner, using [labelling-review.md](labelling-review-1.md):
 40 cases drawn at random (seed 40) from all 200, covering both splits.
 
 - **Agreement: 39 of 40 (97.5%).**
@@ -83,4 +83,10 @@ Done on 2026-12-05 by the project owner, using [labelling-review.md](labelling-r
   cases (D2026-0116, D2026-0154); the dev split is byte-identical. A test now checks that no
   case contains a negative count.
 - **Limit of this review:** the sample follows the label mix, so rare actions were barely
-  covered (1 customer notice, 2 declines, 2 split deliveries).
+  covered (1 customer notice, 2 declines, 2 split deliveries). The dataset was therefore
+  rebalanced (quota per label action, [D11](decisions.md)) and a second review drawn.
+
+### Round 2 (after the rebalance)
+
+[labelling-review.md](labelling-review.md): 40 cases, 3 per exception type and label action,
+the rest at random. Not done yet.

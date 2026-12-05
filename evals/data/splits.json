@@ -1,17 +1,32 @@
 {
   "dataset_seed": 2026,
-  "type_counts": {
-    "late_shipment": 70,
-    "stock_mismatch": 70,
-    "order_change": 60
+  "pool_per_type": 400,
+  "quotas": {
+    "late_shipment": {
+      "update_receipt_date": 25,
+      "create_rfq": 15,
+      "draft_customer_notice": 15,
+      "escalate": 15
+    },
+    "stock_mismatch": {
+      "post_inventory_adjustment": 25,
+      "request_recount": 30,
+      "escalate": 15
+    },
+    "order_change": {
+      "update_sales_order": 20,
+      "split_delivery": 15,
+      "draft_decline": 15,
+      "escalate": 10
+    }
   },
   "dev": {
     "n": 80,
-    "sha256": "e3d178b0380fb10cd29525168292b08bd8bf133e96083eabc08ffd9cfac243e5"
+    "sha256": "9a3fa6313970ca75e90ddb2557df7fc481e54b3e7047dec3dabcdcc07d955c61"
   },
   "test": {
     "n": 120,
-    "sha256": "b2f68c7c4a6848753ee00fb96ba8d5d5e57eb988e180f0c9e0ee8ce52923bd9c"
+    "sha256": "9ff8e420ffa58875703bd482b5cb8bf0af7f25a8ab6e650bbbb38b63fb97f076"
   },
   "test_frozen": false
 }
