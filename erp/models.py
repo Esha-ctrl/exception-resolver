@@ -27,6 +27,7 @@ class Product(_Record):
     unit_cost: float
     sale_price: float
     suppliers: tuple[SupplierInfo, ...]  # preferred vendor first
+    notes: str = ""  # internal product notes (free text, maintained by people: untrusted)
 
 
 class Vendor(_Record):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from datetime import date
 
@@ -29,6 +30,13 @@ def _date(value: str) -> date:
 
 def _dt(d: date) -> str:
     return f"{d.isoformat()} 12:00:00"  # noon UTC, same convention as the seeder
+
+
+def _plain(html: object) -> str:
+    """Odoo stores internal notes as HTML (or False when empty)."""
+    if not html:
+        return ""
+    return " ".join(re.sub(r"<[^>]+>", " ", str(html)).split())
 
 
 class OdooAdapter(ERPAdapter):
@@ -62,7 +70,14 @@ class OdooAdapter(ERPAdapter):
         rows = self.client.search_read(
             "product.product",
             domain,
-            ["default_code", "name", "standard_price", "list_price", "product_tmpl_id"],
+            [
+                "default_code",
+                "name",
+                "standard_price",
+                "list_price",
+                "product_tmpl_id",
+                "description",
+            ],
             order="default_code",
         )
         tmpl_ids = [r["product_tmpl_id"][0] for r in rows]
@@ -89,6 +104,7 @@ class OdooAdapter(ERPAdapter):
                 unit_cost=r["standard_price"],
                 sale_price=r["list_price"],
                 suppliers=tuple(by_tmpl[r["product_tmpl_id"][0]]),
+                notes=_plain(r.get("description")),
             )
             for r in rows
         ]
