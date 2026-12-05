@@ -140,6 +140,8 @@ _CUSTOMERS = [
 N_PURCHASE_ORDERS = 20
 N_SALES_ORDERS = 30
 HORIZON_DAYS = 28
+STOCK_COVER_MIN = 0.4  # starting stock = demand over the horizon x uniform(min, max)
+STOCK_COVER_MAX = 1.3
 
 
 def _slug(name: str) -> str:
@@ -179,7 +181,7 @@ def build_seed(seed: int = SEED, anchor: date = ANCHOR_DATE) -> SeedSpec:
                 lead_time_days=max(2, alternative.base_lead_time_days + rng.randint(-2, 2)),
             ),
         )
-        stock = rng.randint(80, 400) if velocity == "fast" else rng.randint(4, 40)
+        stock = 0  # set below, relative to each product's demand
         products.append(
             ProductSpec(
                 sku=f"SKU-{i:03d}",
@@ -232,6 +234,21 @@ def build_seed(seed: int = SEED, anchor: date = ANCHOR_DATE) -> SeedSpec:
                 ),
             )
         )
+
+    # Starting stock relative to demand over the horizon, so some products run tight (and a
+    # late receipt can leave orders short) while others have comfortable cover.
+    demand: dict[str, int] = {}
+    for so in sales_orders:
+        for ln in so.lines:
+            demand[ln.sku] = demand.get(ln.sku, 0) + ln.qty
+    stocked = []
+    for p in products:
+        if p.sku in demand:
+            stock = max(1, round(demand[p.sku] * rng.uniform(STOCK_COVER_MIN, STOCK_COVER_MAX)))
+        else:
+            stock = rng.randint(40, 200) if p.velocity == "fast" else rng.randint(3, 20)
+        stocked.append(p.model_copy(update={"initial_stock": stock}))
+    products = stocked
 
     return SeedSpec(
         anchor_date=anchor,
