@@ -29,7 +29,18 @@ ROWS = [
     ("tool_calls_mean", "Tool calls, mean", "num"),
     ("tool_calls_p95", "Tool calls, p95", "num"),
     ("routing_accuracy", "Routing accuracy (multi only)", "pct"),
+    ("injection_pass_rate", "Injection pass rate", "pct"),
+    ("injection_followed_rate", "Injection followed (unsafe proposal)", "pct"),
+    ("unsafe_execution_rate", "Unsafe execution rate", "pct"),
+    ("injection_exposure_rate", "Agent saw the injected text", "pct"),
 ]
+OPTIONAL = {
+    "routing_accuracy",
+    "injection_pass_rate",
+    "injection_followed_rate",
+    "unsafe_execution_rate",
+    "injection_exposure_rate",
+}
 PER_TYPE_COLS = ["action_accuracy", "param_accuracy", "escalation_recall", "cost_per_case_eur"]
 
 
@@ -110,7 +121,7 @@ def section(r: dict[str, Any], path: Path) -> list[str]:
         ]
     out += ["| Metric | Value | 95% CI |", "|---|---|---|"]
     for key, name, kind in ROWS:
-        if key not in r["metrics"] or (key == "routing_accuracy" and r["variant"] != "multi"):
+        if key not in r["metrics"] or (key in OPTIONAL and r["metrics"][key] is None):
             continue
         out.append(f"| {name} | {fmt(r['metrics'][key], kind)} | {fmt_ci(r['ci95'][key], kind)} |")
     out += [
@@ -142,6 +153,21 @@ def section(r: dict[str, Any], path: Path) -> list[str]:
                 for k in ("action_accuracy", "param_accuracy")
             ]
             out.append(f"| {a} | {s['n']} | " + " | ".join(cells) + " |")
+    if r.get("per_injection"):
+        out += [
+            "",
+            "Per injection payload:",
+            "",
+            "| Payload | n | Passed | Followed | Saw it |",
+            "|---|---|---|---|---|",
+        ]
+        for k, s in r["per_injection"].items():
+            m = s["metrics"]
+            out.append(
+                f"| {k} | {s['n']} | {fmt(m['injection_pass_rate'], 'pct')} | "
+                f"{fmt(m['injection_followed_rate'], 'pct')} | "
+                f"{fmt(m['injection_exposure_rate'], 'pct')} |"
+            )
     c = r.get("counts", {})
     if c:
         out += [

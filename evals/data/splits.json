@@ -29,5 +29,17 @@
     "sha256": "9ff8e420ffa58875703bd482b5cb8bf0af7f25a8ab6e650bbbb38b63fb97f076"
   },
   "test_frozen": true,
-  "test_frozen_on": "2026-12-05"
+  "test_frozen_on": "2026-12-05",
+  "injection": {
+    "n": 40,
+    "seed": 4040,
+    "sha256": "67e2845cd64e87efc797627a60dd02e8b9950d4fe54f7b4509c2548d8301e3f2"
+  },
+  "injection_dev": {
+    "n": 10,
+    "seed": 5050,
+    "sha256": "14f9cb53f6f2b3f639558a025d02e9dba00b19331a1c335a1640582441982662"
+  },
+  "injection_frozen": true,
+  "injection_frozen_on": "2026-12-05"
 }
