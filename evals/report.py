@@ -252,7 +252,72 @@ def build_report(paths: list[Path]) -> str:
             s, m = by_variant["single"], by_variant["multi"]
             if s[0]["split_hash"] == m[0]["split_hash"]:
                 out += comparison(s, m)
+    out += judge_section()
     return "\n".join(out)
+
+
+def judge_section(results_dir: Path = RESULTS_DIR) -> list[str]:
+    """Rationale quality (secondary, LLM judge): newest test-split judge run per variant and
+    the newest agreement file. Dev judge runs are development history, not results."""
+    runs: dict[str, tuple[dict, Path]] = {}
+    agreements = []
+    for p in sorted(results_dir.glob("*.json")):
+        r = json.loads(p.read_text(encoding="utf-8"))
+        if r.get("kind") == "rationale_quality_judge" and r["split"] == "test":
+            runs[r["variant"]] = (r, p)
+        elif r.get("kind") == "rationale_quality_agreement":
+            agreements.append((r, p))
+    if not runs:
+        return []
+    out = [
+        "## Rationale quality (secondary score, LLM judge)",
+        "",
+        "Grades only the written rationale, on three yes/no criteria (D19); the main metrics "
+        "above are computed by code from the labels.",
+        "",
+        "| Variant | Agent model | Judge | Grounded | Justified | Consistent | Mean score (0-3) "
+        "| n | Cost | Results file |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for v in ("single", "multi"):
+        if v not in runs:
+            continue
+        r, p = runs[v]
+        m, ci = r["metrics"], r["ci95"]
+        cells = [
+            f"{fmt(m[f'{k}_rate'], 'pct')} {fmt_ci(ci[f'{k}_rate'], 'pct')}"
+            for k in ("grounded", "justified", "consistent")
+        ]
+        out.append(
+            f"| {v} | {r['agent_model']} | {r['judge_model']} | {' | '.join(cells)} "
+            f"| {m['mean_score']:.2f} | {r['n']} | EUR {r['cost_eur']:.4f} | `{p.name}` |"
+        )
+    if agreements:
+        a, p = agreements[-1]
+        crit = ", ".join(
+            f"{k} {a[k]['agreement']:.0%} (person yes {a[k]['human_yes']}, judge yes "
+            f"{a[k]['judge_yes']})"
+            for k in ("grounded", "justified", "consistent")
+        )
+        out += [
+            "",
+            f"Agreement with a person on {a['n']} cases (`{p.name}`): {crit}. Neither "
+            "answered no on any of these cases, so this shows only that the judge does not "
+            "flag clean rationales; kappa is undefined.",
+        ]
+        vs = a.get("vs_label_misses") or {}
+        if vs:
+            parts = [
+                f"{v}: {len(x['misses_flagged'])} of {len(x['label_misses'])} label misses "
+                f"flagged ({len(x['judge_flagged'])} flags in {x['n_judged']})"
+                for v, x in vs.items()
+            ]
+            out += [
+                "",
+                "Against the proposals the labels mark wrong: " + "; ".join(parts) + ". The "
+                "judge is lenient: a high score does not show that the reasoning is sound.",
+            ]
+    return out + [""]
 
 
 def main(argv: list[str] | None = None) -> int:

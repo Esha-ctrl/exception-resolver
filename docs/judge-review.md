@@ -10,6 +10,8 @@ For each case, write `y` or `n` after each criterion. Grade the **rationale**, n
 
 Add a short note when you answer `n`. Leave nothing blank.
 
+Graded by the author on 2026-12-05 (answer given in chat: y y y for all 12 cases).
+
 ## The operating procedure the agent followed
 
 ```text
@@ -79,9 +81,9 @@ RATIONALE:
 The variance of 14 units is far outside the 5% / 2-unit tolerance. Its value of EUR 5,320 is above the EUR 5,000 threshold, so the procedure says to escalate. There is only one count, and no recount request is open.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -132,9 +134,9 @@ RATIONALE:
 PO0012 slips from 01-13 to 01-16, which matches the stated 3-day delay. SKU-008 (on hand 33) then goes short for SO0017 (56 due 01-14) and SO0029 (15 due 01-15), with a peak gap of 38 before the receipt arrives. SKU-025 stays covered (7 on hand vs 6 due 01-08). Alternate supplier V02 has a 9-day lead time, so it can deliver by 2027-01-13, before the first affected commitment date of 01-14.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -190,9 +192,9 @@ RATIONALE:
 SO0003 is named and the message gives one consistent target (27). The value change is 5 x 53.04 = EUR 265.20, below the threshold. On 2027-01-12, SKU-013 has 79 on hand and no receipts before 01-19. Other demand up to that date is SO0024 (50), so 29 are available, which covers 27.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -233,9 +235,9 @@ RATIONALE:
 PO0014 delay (12 days, 2027-01-28 to 2027-02-09) is consistent and under 21 days. SKU-019 stays covered by on-hand stock (17 vs 15 demand). SKU-020 has only 2 on hand against 4 demand, so SO0012 (Jan 17) and SO0016 (Jan 31) are short until Feb 9. The alternate supplier V05 has a 15-day lead time, so it can deliver on Jan 19 at the earliest. That is after the first affected commitment date of Jan 17, so an RFQ can't fix it and a customer notice is the fallback.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -289,9 +291,9 @@ RATIONALE:
 PO0016 is delayed 6 days (01-26 to 02-01), and the dates are consistent. SKU-010 stays covered. SKU-004 would be 7 units short for SO0016 and SO0025, both due 01-31: stock after PO0008 is 121 against 128 demand. V01 is the other supplier with a 6-day lead time (arrives by 01-10), so it can cover the gap before 01-31.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -321,9 +323,9 @@ RATIONALE:
 The 23-unit variance is well above the auto-adjust tolerance of 4.8 units, and the value is below the escalation threshold. By procedure, this calls for a recount rather than an adjustment.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -351,9 +353,9 @@ RATIONALE:
 The message contradicts itself on the target quantity (48 vs 54). The procedure says to escalate and not guess. SO0029 does contain SKU-021 with qty 33 and a commitment date of 2027-01-15.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -389,9 +391,9 @@ RATIONALE:
 PO0019 is delayed from 01-14 to 01-28 (14 days, consistent). On hand is 45 against SO0030 demand of 52 due 01-15, so it is short by 7 units. The other supplier V08 would deliver on 01-23 at the earliest (lead time 19 days), which is after the commitment date, so an RFQ does not help. A customer notice is the remaining option.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -421,9 +423,9 @@ RATIONALE:
 The single count of 46 differs from the system quantity of 42 by 4 units. That is outside the 2.1-unit tolerance and well under the EUR 5,000 threshold. Under the procedure, the next step is a recount.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -454,9 +456,9 @@ RATIONALE:
 The variance of 16 units is outside the auto-adjust tolerance (2.25 units) and the value is well under the escalation threshold. Procedure calls for a recount.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -513,9 +515,9 @@ RATIONALE:
 Value impact is small (2 × 453.30 EUR), and the customer gave a single target quantity and an order number. Available SKU-030 on 2027-02-01 is 5 on hand minus 3 promised to other orders, which is 2. That does not cover 7, and no open receipt for SKU-030 exists, so a split is not possible.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
 
 ---
@@ -552,7 +554,7 @@ RATIONALE:
 The customer named SO0024 and gave one target quantity (50 to 57). The change is worth about EUR 371, which is under the EUR 5,000 threshold. On the 2027-01-08 commitment date, 79 units are on hand. Other orders (SO0003 on 01-17 and SO0021 on 02-01) are due later, and no receipts arrive before 01-08. That covers the 57 units, so the date stays the same.
 ```
 
-grounded: 
-justified: 
-consistent: 
+grounded: y
+justified: y
+consistent: y
 note: 
