@@ -28,5 +28,6 @@
     "n": 120,
     "sha256": "9ff8e420ffa58875703bd482b5cb8bf0af7f25a8ab6e650bbbb38b63fb97f076"
   },
-  "test_frozen": false
+  "test_frozen": true,
+  "test_frozen_on": "2026-12-05"
 }

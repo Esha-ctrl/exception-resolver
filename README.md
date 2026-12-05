@@ -4,7 +4,7 @@
 
 Agents that investigate **simulated** supply chain exceptions (late inbound shipments, stock mismatches, customer order changes) in an ERP (Odoo), propose typed resolutions, and route them through a deterministic policy engine with human approval, plus an evaluation suite running in CI.
 
-> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Milestone 3 (evals in CI) is in progress: dataset, runner, metrics, report and CI exist; the test split is not frozen yet (waiting for the second hand review of 40 labels).
+> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Milestone 3 (evals in CI) is done: dataset, runner, metrics, report and CI; the test split is frozen after two hand reviews of 40 labels (79 of 80 agreed).
 
 ## Results
 

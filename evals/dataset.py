@@ -129,6 +129,13 @@ def split_hash(name: str) -> str:
     return file_hash(DATA_DIR / f"{name}.jsonl")
 
 
+def check_frozen_test() -> None:
+    """Refuse to evaluate on a test split that differs from the frozen one."""
+    info = json.loads(SPLITS_FILE.read_text())
+    if info.get("test_frozen") and split_hash("test") != info["test"]["sha256"]:
+        raise SystemExit("evals/data/test.jsonl does not match the frozen hash in splits.json")
+
+
 def build(force: bool = False) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     frozen = json.loads(SPLITS_FILE.read_text()) if SPLITS_FILE.exists() else {}
@@ -143,8 +150,10 @@ def build(force: bool = False) -> None:
         "quotas": QUOTAS,
         "dev": {"n": len(dev), "sha256": split_hash("dev")},
         "test": {"n": len(test), "sha256": split_hash("test")},
-        "test_frozen": False,
+        "test_frozen": bool(frozen.get("test_frozen")),  # --force never unfreezes silently
     }
+    if frozen.get("test_frozen"):
+        info["test_frozen_on"] = frozen.get("test_frozen_on")
     SPLITS_FILE.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
     for name, rows in (("dev", dev), ("test", test)):
         types = {t: sum(r["type"] == t for r in rows) for t in TYPE_COUNTS}

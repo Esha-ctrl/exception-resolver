@@ -70,3 +70,10 @@ Short records: what was decided, why, and what else was considered.
 - **Why:** with the natural mix, customer notices had 4 cases out of 200 and split deliveries 7 (1 in dev); one miss would move such an action's accuracy by 15-25 points, and the agent could not be developed on actions that barely appear in dev. The hand review (round 1, 39/40) also barely covered the rare rules. Labels still come from the same rules: only which scenarios are kept changes.
 - **Cost of the choice:** overall accuracy is no longer weighted by how often each exception occurs in the simulated stream, so the README reports per-action and per-type numbers alongside it. Above-threshold stock escalations concentrate on the few high-value SKUs, because only they can exceed EUR 5,000.
 - **Alternatives:** changing the scenario parameter distributions until the natural mix is balanced (harder to reason about, shifts every case); weighting metrics by inverse frequency (does not fix having 1 dev case).
+
+## D12: Test split frozen (2026-12-05)
+
+- **What:** `evals/data/test.jsonl` (120 cases) is frozen: `splits.json` has `test_frozen: true`, the SHA-256 `9ff8e420ffa58875…` is pinned in `tests/test_dataset.py` (runs in CI), `make`/`python -m evals.dataset build` refuses to rebuild, and the eval runner refuses `--split test` if the file does not match the frozen hash. Every results file records the split hash.
+- **Why:** reported numbers must come from data the agents were never tuned on (ground rule 2). Frozen after two hand reviews of 40 labels each (39/40, then 40/40; [labelling.md](labelling.md)).
+- **Changing it:** only with a new decision record explaining why, a new hash, and fresh results for every variant. Old results then stay in `results/` with the old hash.
+- **Alternatives:** freezing before the hand review (would have locked in the negative-recount bug and the action imbalance).

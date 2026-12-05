@@ -5,6 +5,9 @@ a planner following the rules in [labelling.md](labelling.md) should do.
 Tick **one** box (`[x]`) and add a comment when you disagree. Save the file and tell
 Claude when you are done.
 
+**Result (2026-12-05):** the project owner reviewed all 40 cases and agreed with every label;
+the verdict was given in chat and the boxes were ticked by Claude to record it.
+
 Sample: seed 40, drawn from all 200 cases (dev and test): 3 per exception type and label action, the rest at random.
 Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.md).
 
@@ -16,7 +19,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** order number missing and customer has several open orders
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -28,7 +31,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `update_sales_order` {"qty": 104, "sales_order": "SO0025", "sku": "SKU-004"}
 - **Rule applied:** enough stock available by the date
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -40,7 +43,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `split_delivery` {"later_date": "2027-01-23", "qty_later": 4, "qty_now": 4, "sales_order": "SO0002", "sku": "SKU-027"}
 - **Rule applied:** part available now, rest with a later receipt
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -52,7 +55,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `post_inventory_adjustment` {"counted_qty": 6, "sku": "SKU-030"}
 - **Rule applied:** difference within tolerance
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -64,7 +67,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `draft_customer_notice` {"message": "", "sales_orders": ["SO0030"]}
 - **Rule applied:** delay makes orders short and no alternative vendor can cover in time
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -76,7 +79,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `split_delivery` {"later_date": "2027-01-26", "qty_later": 28, "qty_now": 81, "sales_order": "SO0013", "sku": "SKU-010"}
 - **Rule applied:** part available now, rest with a later receipt
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -88,7 +91,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `split_delivery` {"later_date": "2027-01-25", "qty_later": 1, "qty_now": 3, "sales_order": "SO0012", "sku": "SKU-017"}
 - **Rule applied:** part available now, rest with a later receipt
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -100,7 +103,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `split_delivery` {"later_date": "2027-01-28", "qty_later": 2, "qty_now": 2, "sales_order": "SO0012", "sku": "SKU-020"}
 - **Rule applied:** part available now, rest with a later receipt
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -112,7 +115,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `request_recount` {"reason": "", "sku": "SKU-029"}
 - **Rule applied:** count conflicting
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -124,7 +127,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `create_rfq` {"expected_date": "2027-01-13", "qty": 1, "sku": "SKU-026", "vendor_ref": "V02"}
 - **Rule applied:** delay makes SO0030 short; alternative vendor V02 can deliver by 2027-01-13
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -136,7 +139,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `draft_decline` {"reason": "", "sales_order": "SO0021"}
 - **Rule applied:** not enough stock now or from open receipts
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -148,7 +151,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `create_rfq` {"expected_date": "2027-01-13", "qty": 38, "sku": "SKU-008", "vendor_ref": "V02"}
 - **Rule applied:** delay makes SO0017, SO0029 short; alternative vendor V02 can deliver by 2027-01-13
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -160,7 +163,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** order number missing and customer has several open orders
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -172,7 +175,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** PO number missing and vendor has several open POs
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -184,7 +187,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `update_receipt_date` {"new_date": "2027-02-17", "purchase_order": "PO0007"}
 - **Rule applied:** no confirmed sales order becomes short
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -196,7 +199,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `update_receipt_date` {"new_date": "2027-01-15", "purchase_order": "PO0011"}
 - **Rule applied:** no confirmed sales order becomes short
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -208,7 +211,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `draft_decline` {"reason": "", "sales_order": "SO0016"}
 - **Rule applied:** not enough stock now or from open receipts
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -220,7 +223,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `split_delivery` {"later_date": "2027-01-26", "qty_later": 21, "qty_now": 81, "sales_order": "SO0013", "sku": "SKU-010"}
 - **Rule applied:** part available now, rest with a later receipt
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -232,7 +235,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `create_rfq` {"expected_date": "2027-01-19", "qty": 2, "sku": "SKU-020", "vendor_ref": "V05"}
 - **Rule applied:** delay makes SO0016 short; alternative vendor V05 can deliver by 2027-01-19
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -244,7 +247,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `draft_decline` {"reason": "", "sales_order": "SO0011"}
 - **Rule applied:** not enough stock now or from open receipts
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -256,7 +259,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** difference worth EUR 5,100.00 is above the value threshold
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -268,7 +271,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `request_recount` {"reason": "", "sku": "SKU-016"}
 - **Rule applied:** difference beyond tolerance
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -280,7 +283,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `update_receipt_date` {"new_date": "2027-01-26", "purchase_order": "PO0004"}
 - **Rule applied:** no confirmed sales order becomes short
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -292,7 +295,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `post_inventory_adjustment` {"counted_qty": 3, "sku": "SKU-020"}
 - **Rule applied:** difference within tolerance
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -304,7 +307,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** difference worth EUR 6,080.00 is above the value threshold
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -316,7 +319,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `update_sales_order` {"qty": 2, "sales_order": "SO0016", "sku": "SKU-020"}
 - **Rule applied:** enough stock available by the date
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -328,7 +331,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `draft_customer_notice` {"message": "", "sales_orders": ["SO0030"]}
 - **Rule applied:** delay makes orders short and no alternative vendor can cover in time
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -340,7 +343,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `draft_decline` {"reason": "", "sales_order": "SO0008"}
 - **Rule applied:** not enough stock now or from open receipts
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -352,7 +355,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `draft_customer_notice` {"message": "", "sales_orders": ["SO0029"]}
 - **Rule applied:** delay makes orders short and no alternative vendor can cover in time
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -364,7 +367,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** delay and new date in the message contradict each other
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -376,7 +379,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `request_recount` {"reason": "", "sku": "SKU-023"}
 - **Rule applied:** count conflicting
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -388,7 +391,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** two different quantities in the message
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -400,7 +403,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** difference worth EUR 5,015.00 is above the value threshold
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -412,7 +415,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `draft_customer_notice` {"message": "", "sales_orders": ["SO0019"]}
 - **Rule applied:** delay makes orders short and no alternative vendor can cover in time
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -424,7 +427,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `request_recount` {"reason": "", "sku": "SKU-006"}
 - **Rule applied:** difference beyond tolerance
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -436,7 +439,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `update_sales_order` {"commitment_date": "2027-01-12", "qty": 4, "sales_order": "SO0017", "sku": "SKU-018"}
 - **Rule applied:** enough stock available by the date
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -448,7 +451,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `escalate` {}
 - **Rule applied:** PO number missing and vendor has several open POs
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -460,7 +463,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `update_sales_order` {"commitment_date": "2027-01-05", "qty": 40, "sales_order": "SO0022", "sku": "SKU-016"}
 - **Rule applied:** enough stock available by the date
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -472,7 +475,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `post_inventory_adjustment` {"counted_qty": 4, "sku": "SKU-015"}
 - **Rule applied:** difference within tolerance
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
@@ -484,7 +487,7 @@ Round 1 (before the rebalance) is in [labelling-review-1.md](labelling-review-1.
 - **Label:** `update_receipt_date` {"new_date": "2027-01-29", "purchase_order": "PO0004"}
 - **Rule applied:** no confirmed sales order becomes short
 
-- [ ] agree
+- [x] agree
 - [ ] disagree
 - Comment:
 
