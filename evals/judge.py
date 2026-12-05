@@ -42,6 +42,8 @@ from policy import load_config
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 SHEET = ROOT / "docs" / "judge-review.md"
+SHEET_KEYS = ROOT / "evals" / "data" / "judge-review-keys.json"  # case number -> key, kept
+# out of the sheet so the person grading does not see which variant wrote a rationale
 CRITERIA = ("grounded", "justified", "consistent")
 SHEET_PER_STRATUM = 5  # per (variant, type): 2 variants x 3 types x 5 = 30 cases
 SHEET_SEED = 0
@@ -292,7 +294,6 @@ def write_sheet(items: list[dict], sources: list[str]) -> None:
             "---",
             "",
             f"## Case {n}",
-            f"<!-- key: {item['key']} -->",
             "",
             "```text",
             item["text"],
@@ -305,28 +306,29 @@ def write_sheet(items: list[dict], sources: list[str]) -> None:
             "",
         ]
     SHEET.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    keys = {str(n): item["key"] for n, item in enumerate(items, 1)}
+    SHEET_KEYS.write_text(json.dumps(keys, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 GRADE_LINE = re.compile(r"^(grounded|justified|consistent):[ \t]*(\S*)", re.M)
-KEY_LINE = re.compile(r"<!-- key: (\S+) -->")
 
 
-def read_sheet(text: str) -> dict[str, dict[str, bool]]:
+def read_sheet(text: str, keys: dict[str, str]) -> dict[str, dict[str, bool]]:
     """{key: {criterion: bool}}; raises ValueError on a blank or unreadable grade."""
     graded: dict[str, dict[str, bool]] = {}
     for block in text.split("\n## Case ")[1:]:
-        key = KEY_LINE.search(block)
-        if not key:
-            raise ValueError("case without a key line")
+        n = block.split("\n", 1)[0].strip()
+        if n not in keys:
+            raise ValueError(f"case {n} is not in the key file")
         grades = {}
         for crit, val in GRADE_LINE.findall(block):
             v = val.strip().lower()
             if v not in ("y", "yes", "n", "no"):
-                raise ValueError(f"{key.group(1)}: {crit} is {val!r}; write y or n")
+                raise ValueError(f"case {n}: {crit} is {val!r}; write y or n")
             grades[crit] = v.startswith("y")
         if set(grades) != set(CRITERIA):
-            raise ValueError(f"{key.group(1)}: missing {set(CRITERIA) - set(grades)}")
-        graded[key.group(1)] = grades
+            raise ValueError(f"case {n}: missing {set(CRITERIA) - set(grades)}")
+        graded[keys[n]] = grades
     return graded
 
 
@@ -414,7 +416,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "run":
         asyncio.run(run_judge(args.results, args.limit, args.model, args.max_cost_eur))
     else:
-        human = read_sheet(SHEET.read_text(encoding="utf-8"))
+        keys = json.loads(SHEET_KEYS.read_text(encoding="utf-8"))
+        human = read_sheet(SHEET.read_text(encoding="utf-8"), keys)
         judge_rows, runs = {}, []
         for f in args.judge:
             runs.append(json.loads(f.read_text(encoding="utf-8")))

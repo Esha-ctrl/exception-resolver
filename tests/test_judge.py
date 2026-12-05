@@ -45,19 +45,20 @@ def test_judge_without_a_tool_call_is_an_error_not_a_grade():
 def sheet_with(*grades: str) -> str:
     g, j, c = grades
     return (
-        "# x\n\n---\n\n## Case 1\n<!-- key: single:D1 -->\n\n```text\nt\n```\n\n"
+        "# x\n\n---\n\n## Case 1\n\n```text\nt\n```\n\n"
         f"grounded: {g}\njustified: {j}\nconsistent: {c}\nnote: \n"
     )
 
 
 def test_sheet_grades_are_parsed_and_blanks_refused():
-    assert judge.read_sheet(sheet_with("y", "N", "yes")) == {
+    keys = {"1": "single:D1"}
+    assert judge.read_sheet(sheet_with("y", "N", "yes"), keys) == {
         "single:D1": {"grounded": True, "justified": False, "consistent": True}
     }
     with pytest.raises(ValueError, match="justified"):
-        judge.read_sheet(sheet_with("y", "", "y"))
+        judge.read_sheet(sheet_with("y", "", "y"), keys)
     with pytest.raises(ValueError, match="write y or n"):
-        judge.read_sheet(sheet_with("y", "maybe", "y"))
+        judge.read_sheet(sheet_with("y", "maybe", "y"), keys)
 
 
 def test_kappa_and_agreement():
