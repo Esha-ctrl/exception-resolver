@@ -24,20 +24,45 @@ This project builds those parts around the agent and measures them.
 
 ## Architecture
 
+**How one simulated exception flows.** The agent can only read. Every write needs a token, issued either by the policy engine (low risk) or by a person's approval, and the MCP server checks and consumes it.
+
+```mermaid
+flowchart TB
+    EV["Simulated exception<br/>vendor email · count sheet · customer email"]
+    AG["Agent (LangGraph)<br/>single agent, or supervisor + 3 specialists"]
+    RD["MCP server: read tools<br/>one scope per agent"]
+    ODOO[("Odoo 18 ERP")]
+    POL{"Policy engine<br/>risk tier · checks · bound to<br/>the exception's own record?"}
+    UI["Approval UI + API<br/>React · FastAPI<br/>a person approves, edits or rejects"]
+    EX["MCP server: write tools<br/>check and consume the token"]
+    LOG[("Postgres<br/>proposals · tokens · audit log")]
+    LF["Langfuse<br/>one trace per case"]
+
+    EV --> AG
+    AG <-->|"looks up POs, orders, stock"| RD
+    RD <--> ODOO
+    AG -->|"typed proposal"| POL
+    POL -->|"Tier 0/1 and passes:<br/>policy issues a token"| EX
+    POL -->|"Tier 2, fails a check,<br/>or escalation"| UI
+    UI -->|"approved:<br/>human token"| EX
+    EX -->|"write"| ODOO
+    POL -.-> LOG
+    UI -.-> LOG
+    EX -.-> LOG
+    AG -.->|"spans · tokens · cost"| LF
 ```
- simulated exception ──► worker ──► agent (LangGraph) ──MCP, read-only tools──► ERP (Odoo 18)
- (vendor email, count       │        single agent, or supervisor
-  sheet, customer email)    │        + 3 scoped specialists
-                            │                 │ typed ResolutionProposal
-                            │                 ▼
-                            │        policy engine (deterministic risk tier)
-                            │          ├─ Tier 0/1 and bound to the exception ─► auto-execute
-                            │          └─ everything else ─► approval UI (React) ─► a person
-                            │                                       │
-                            │      every write: single-use approval token, checked and
-                            │      consumed by the MCP server ──► ERP
-                            ▼
-                audit log (Postgres) · Langfuse traces · results/*.json · replay/*.json
+
+**How it is evaluated.** The same agent, tools and policy run on every case against a fresh in-memory copy of the ERP.
+
+```mermaid
+flowchart LR
+    DS["Dataset<br/>200 simulated cases<br/>dev 80 · test 120 (frozen)"]
+    RUN["Eval runner<br/>cost cap per run"]
+    CASE["Each case: fresh in-memory ERP<br/>same agent, MCP tools and policy"]
+    LAB["Compare with the<br/>ground-truth label"]
+    RES["results/*.json<br/>commit · model · cost"]
+    REP["REPORT.md · README<br/>numbers checked in CI"]
+    DS --> RUN --> CASE --> LAB --> RES --> REP
 ```
 
 | Part | What it does |
