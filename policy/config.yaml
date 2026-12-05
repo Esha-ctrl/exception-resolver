@@ -1,0 +1,22 @@
+# Policy thresholds. The policy engine (policy/engine.py) is deterministic: same proposal +
+# same ERP state -> same tier. The simulator uses the same values to compute ground truth.
+
+value_threshold_eur: 5000        # anything above this value needs a human (Tier 2)
+max_auto_shift_days: 7           # receipt date moves later by up to this many days: Tier 1
+max_delay_days: 21               # delays beyond this are escalated (ground-truth rule)
+inventory_tolerance_pct: 5       # count difference within max(pct of system qty, units) ...
+inventory_tolerance_units: 2     # ... is adjusted; beyond it a recount is requested
+
+# Base tier per action (0 reads/drafts, 1 low-impact writes, 2 human approval).
+# Tier 3 (cancel orders, delete records, change prices) has no action and no tool.
+base_tier:
+  escalate: 0
+  draft_customer_notice: 0
+  draft_decline: 0
+  request_recount: 1
+  update_receipt_date: 1
+  post_inventory_adjustment: 2   # changes stock quantities
+  update_sales_order: 2          # changes a confirmed order
+  create_rfq: 2                  # creates a purchase document
+  split_delivery: 2              # changes a confirmed order
+  reallocate_stock: 2            # moves stock between confirmed orders
