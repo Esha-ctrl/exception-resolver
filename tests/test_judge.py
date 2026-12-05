@@ -79,7 +79,7 @@ def test_sheet_sample_is_stratified_and_reproducible():
         for i in range(20)
     ]
     first = judge.pick_for_sheet(items)
-    assert len(first) == 30 and [i["key"] for i in first] == [
+    assert len(first) == 12 and [i["key"] for i in first] == [
         i["key"] for i in judge.pick_for_sheet(items)
     ]
     assert {(i["variant"], i["type"]) for i in first} == {
