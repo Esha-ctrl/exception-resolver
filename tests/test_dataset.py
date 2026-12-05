@@ -45,3 +45,11 @@ def test_files_are_exactly_what_the_generator_produces():
 def test_agent_facing_event_has_no_label():
     for c in load_split("dev") + load_split("test"):
         assert set(c["event"]) == {"case_id", "type", "source", "message", "payload"}
+
+
+def test_no_negative_stock_counts():
+    """Found in the hand label review: a recount of -2 units is physically impossible."""
+    for c in load_split("dev") + load_split("test"):
+        if c["type"] == "stock_mismatch":
+            p = c["scenario"]["params"]
+            assert p["counted_qty"] >= 0 and (p["second_count"] or 0) >= 0, c["case_id"]
