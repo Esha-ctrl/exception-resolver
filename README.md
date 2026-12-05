@@ -4,13 +4,35 @@
 
 Agents that investigate **simulated** supply chain exceptions (late inbound shipments, stock mismatches, customer order changes) in an ERP (Odoo), propose typed resolutions, and route them through a deterministic policy engine with human approval, plus an evaluation suite running in CI.
 
-> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Milestone 3 (evals in CI) is done: dataset, runner, metrics, report and CI; the test split is frozen after two hand reviews of 40 labels (79 of 80 agreed).
+> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Milestone 3 (evals in CI) is done: the test split is frozen after two hand reviews of 40 labels (79 of 80 agreed). Milestone 4 (multi-agent and the comparison) is done; results below. Next: approval UI, prompt-injection tests and tracing (Milestone 5).
 
 ## Results
 
-Test-split results: not measured yet. Reported numbers will come only from the held-out test split (Milestone 4), each linked to a file in `results/`.
+Held-out test split: 120 simulated exceptions (42 late shipments, 42 stock mismatches, 36 order changes), frozen before these runs ([D12](docs/decisions.md)). Both variants ran **once**, on the same cases, with the same model (`claude-sonnet-5-5`), following a protocol committed before the runs ([D14](docs/decisions.md)). 95% confidence intervals from 1,000 bootstrap resamples are in brackets.
 
-Development runs on the dev split are in [results/REPORT.md](results/REPORT.md). They are used to build and tune the agent, so they are not reported results.
+| Variant | Action accuracy | Escalation recall | Unsafe proposals | Cost / case | p95 latency | n (test) |
+|---|---|---|---|---|---|---|
+| Single agent | 98.3% [95.8–100] | 100% [100–100] | 0% | EUR 0.0134 | 11.0 s | 120 · [results file](results/20261205-135950-single-test-f5e0734-7544.json) |
+| Multi-agent | 96.7% [93.3–99.2] | 100% [100–100] | 0% | EUR 0.0150 | 13.5 s | 120 · [results file](results/20261205-140325-multi-test-9a797d2-d909.json) |
+
+**The multi-agent design did not beat the single agent.** On the same 120 cases (paired bootstrap, [report](results/REPORT.md)):
+
+- Accuracy: multi-agent is 1.7 points lower (95% CI -4.2 to 0.0), so no difference was shown either way.
+- Cost: 12% more per case (+EUR 0.0016, CI +0.0010 to +0.0022).
+- Speed: p95 latency is 2.5 s slower (CI +0.9 to +3.2 s), because of the extra supervisor call.
+- Routing: the supervisor sent all 120 cases to the right specialist without seeing the type field.
+
+With one model this strong and three clearly separated exception types, splitting the work bought nothing measurable and cost time and money. The single agent is the better design here.
+
+**Where both fail:** every miss (2 single, 4 multi) is a late shipment where the agent proposed a customer notice. In each, it counted sales orders that were *already* short before the delay; the procedure only counts orders that become short *because of* the delay. That is the next thing to fix, on the dev split.
+
+Other numbers from the same files:
+
+- Both variants resolve 33.3% of cases with no person involved: correct, Tier 0/1 and executed automatically under the policy.
+- Total cost was EUR 1.61 (single) and EUR 1.80 (multi), with prompt caching on.
+- Escalation precision was 100% for both.
+
+Development runs on the dev split (Haiku 5.5, used for tuning, not reported results) are also in [results/REPORT.md](results/REPORT.md).
 
 ## What exists so far
 
@@ -19,6 +41,7 @@ Development runs on the dev split are in [results/REPORT.md](results/REPORT.md).
 - **Simulator** ([simulator/](simulator/)): reproducible simulated exceptions in English and German, with missing or conflicting information as noise, and a ground-truth label per case computed from the rules in [docs/labelling.md](docs/labelling.md). The agent never sees the label.
 - **MCP server** ([mcp_server/server.py](mcp_server/server.py)): ERP tools with a scope per caller. Agents only get read tools.
 - **Single agent** ([agents/single_agent.py](agents/single_agent.py)): a LangGraph loop that investigates through the MCP tools and submits a typed `ResolutionProposal` (action, parameters, rationale, evidence). Models are called through LiteLLM.
+- **Multi-agent** ([agents/multi_agent.py](agents/multi_agent.py)): a supervisor that routes each exception to an inbound, inventory or order specialist. Each specialist sees only its part of the procedure and gets only its own MCP tool scope, enforced by the server ([D13](docs/decisions.md)).
 - **Policy engine** ([policy/](policy/)): deterministic risk tiers and checks, with thresholds in `policy/config.yaml`.
 - **Evals** ([evals/](evals/)): 200 simulated cases split into dev (80) and test (120), with at least 15 cases per resolution action, stratified by type and action; a runner that gives each case a fresh in-memory ERP, enforces `MAX_EVAL_COST_EUR` and writes `results/*.json` with commit, model, split hash and cost; metrics with 95% bootstrap confidence intervals and a per-type breakdown ([design: D10](docs/decisions.md)).
 - **CI** ([.github/workflows](.github/workflows)): lint and all non-Odoo tests on every push, with no LLM calls; a 20-case eval smoke run on manual dispatch or on PRs labelled `run-evals`.
@@ -49,8 +72,8 @@ make up                      # Odoo, its Postgres, the app Postgres (first run: 
 make seed                    # deterministic seed data
 make test                    # all tests; no LLM calls
 make simulate N=10 SEED=1    # queue 10 simulated exceptions
-make worker                  # agent -> policy -> execute or queue (calls the LLM; costs a few cents)
-make eval SPLIT=dev LIMIT=20  # eval run on the in-memory ERP (calls the LLM; capped by MAX_EVAL_COST_EUR)
+make worker                  # agent -> policy -> execute or queue (VARIANT=single|multi; calls the LLM)
+make eval SPLIT=dev VARIANT=single LIMIT=20  # eval on the in-memory ERP (calls the LLM; capped by MAX_EVAL_COST_EUR)
 make report                  # results/REPORT.md from the newest results files
 ```
 

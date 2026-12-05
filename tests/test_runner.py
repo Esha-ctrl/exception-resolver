@@ -211,6 +211,6 @@ def test_report_compares_variants_on_the_same_split(tmp_path):
         )
         paths.append(p)
     md = build_report(paths)
-    assert "## Comparison: multi-agent minus single agent, dev split" in md
+    assert "## Comparison: multi-agent minus single agent, dev split (fake)" in md
     assert "| Action accuracy | 100.0% | 100.0% | +0.0 pts |" in md
     assert "Routing accuracy (multi only) | 100.0%" in md

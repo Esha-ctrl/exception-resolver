@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Milestones 1-2. Multi-agent, evals, UI and tracing come in M3-M5.
+Status: Milestones 1-4. Approval UI, injection tests and tracing come in M5.
 
 ```
 make simulate ──► simulator/ ──► exception_events + scenario_labels (app Postgres)
@@ -17,6 +17,35 @@ make worker ───► worker/run.py ─────────┤
                proposals, approvals, audit_log                       └► InMemoryAdapter
 ```
 
+## Agent variants
+
+Both variants end in the same `submit_proposal` tool and produce the same `ResolutionProposal`,
+so everything after step 3 above is identical.
+
+```
+single:  agent (full SOP, scope "single") ──► proposal
+
+multi:   supervisor (route_to only; sees source + message, not the type)
+            ├─► inbound specialist   (late shipments;   scope "inbound")   ─┐
+            ├─► inventory specialist (stock mismatches; scope "inventory") ─┼─► proposal
+            └─► order specialist     (order changes;    scope "order")     ─┘
+            (no valid route after 3 tries ─► escalate)
+```
+
+Each specialist has its own MCP session, so a tool outside its scope does not exist for it
+and the server rejects a direct call (`tests/test_multi_agent.py`). See D13 in
+[decisions.md](decisions.md).
+
+## Evals
+
+`make eval` runs a variant over a dataset split. Each case gets a fresh `InMemoryAdapter` and
+in-process MCP servers (no Docker, no database), the proposal is checked by the same policy
+engine, and the result is compared to the case's label. `evals/metrics.py` computes the
+metrics with bootstrap confidence intervals, per type and per action; `make report` writes
+`results/REPORT.md`, including a paired comparison when both variants ran on the same split.
+LLM spend is capped per run by `MAX_EVAL_COST_EUR`, and prompt caching is on by default
+(`PROMPT_CACHE=1`).
+
 ## Components
 
 | Folder | What it does |
@@ -26,7 +55,8 @@ make worker ───► worker/run.py ─────────┤
 | `policy/` | `config.yaml` thresholds and `engine.py`: tier, policy checks, value |
 | `simulator/` | Scenario generator and ground-truth labels (`docs/labelling.md`) |
 | `mcp_server/` | FastMCP server; tool scope per caller; write tools consume approval tokens |
-| `agents/` | Single-agent LangGraph loop, LiteLLM chat, scripted fake LLM for tests |
+| `agents/` | Single-agent loop, multi-agent supervisor and specialists (LangGraph), shared SOP prompt, LiteLLM chat with prompt caching, scripted fake LLM for tests |
+| `evals/` | Dataset (frozen test split), runner with cost cap, metrics, report |
 | `worker/` | Orchestrates one event end to end and writes the audit trail |
 | `common/` | `ResolutionProposal` schema, `.env` loader, ERP backend selection |
 
@@ -43,7 +73,7 @@ make worker ───► worker/run.py ─────────┤
 4. **Policy violations are never auto-executed**: unknown records, invalid parameters, vendor
    not supplying the SKU, values above the threshold.
 
-## Known limitations (M2)
+## Known limitations
 
 - `split_delivery` and `reallocate_stock` can be proposed and approved, but have no ERP
   write yet; executing them after human approval comes with the approval UI (M5).
