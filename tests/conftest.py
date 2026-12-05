@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import socket
 import xmlrpc.client
 from urllib.parse import urlparse
@@ -61,6 +62,8 @@ def db():
     try:
         conn = connect(schema=schema)
     except psycopg.OperationalError as exc:
+        if os.environ.get("REQUIRE_APP_DB"):  # CI: a missing DB must fail, not skip
+            raise
         pytest.skip(f"app DB not reachable ({str(exc).splitlines()[0]}); run `make up`")
     init_schema(conn)
     yield conn

@@ -1,0 +1,37 @@
+name: Eval smoke run
+
+# 20 dev cases on the InMemoryAdapter with the dev model. Costs money, so it only runs
+# on manual dispatch or on PRs labelled `run-evals`. `pull_request` (not
+# pull_request_target) means PRs from forks never see the API key.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of dev cases"
+        default: "20"
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  eval-smoke:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-evals')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MODEL_AGENT: claude-haiku-5-5
+      MAX_EVAL_COST_EUR: "0.50"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - name: Eval (capped by MAX_EVAL_COST_EUR)
+        run: uv run python -m evals.runner --split dev --variant single --limit ${{ inputs.limit || '20' }}
+      - run: uv run python -m evals.report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-smoke-results
+          path: results/
