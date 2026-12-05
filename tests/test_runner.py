@@ -189,3 +189,28 @@ def test_multi_variant_oracle_scores_perfectly_and_routes_correctly():
     assert all(r["route"] == r["expected_route"] for r in records)
     # every case paid for two calls: supervisor + specialist, both under the cost cap
     assert abs(budget.spent_eur - 12 * 2 * 0.001) < 1e-9
+
+
+def test_report_compares_variants_on_the_same_split(tmp_path):
+    import json
+
+    from evals.report import build_report
+
+    cases = load_split("dev")[:6]
+    paths = []
+    for variant, factory in (("single", oracle), ("multi", oracle_multi)):
+        budget = Budget(cap_eur=1.0, usd_to_eur=1.0)
+        records, stop = asyncio.run(
+            run_eval(cases, variant=variant, llm_factory=factory, budget=budget, progress=False)
+        )
+        res = {**results(records, stop, budget, 6), "variant": variant}
+        p = tmp_path / f"{variant}.json"
+        p.write_text(json.dumps(res), encoding="utf-8")
+        (tmp_path / f"{variant}.cases.jsonl").write_text(
+            "".join(json.dumps(r) + "\n" for r in records), encoding="utf-8"
+        )
+        paths.append(p)
+    md = build_report(paths)
+    assert "## Comparison: multi-agent minus single agent, dev split" in md
+    assert "| Action accuracy | 100.0% | 100.0% | +0.0 pts |" in md
+    assert "Routing accuracy (multi only) | 100.0%" in md

@@ -181,3 +181,48 @@ def evaluate_cases(cases: Sequence[Case]) -> dict[str, Any]:
         "per_action": per_action,  # grouped by the label's action
         "counts": counts,
     }
+
+
+COMPARE = [
+    "action_accuracy",
+    "param_accuracy",
+    "escalation_recall",
+    "unsafe_proposal_rate",
+    "resolved_without_person",
+    "cost_per_case_eur",
+    "latency_p95_ms",
+    "tool_calls_mean",
+]
+
+
+def paired_difference(
+    a: Sequence[Case],
+    b: Sequence[Case],
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> dict[str, dict[str, Any]]:
+    """b minus a on the cases both ran, with a paired 95% bootstrap CI: each resample draws
+    case ids and takes both variants' results for them, so case difficulty cancels out."""
+    by_a = {c["case_id"]: c for c in a}
+    by_b = {c["case_id"]: c for c in b}
+    ids = sorted(by_a.keys() & by_b.keys())
+    rng = random.Random(seed)
+    draws = [[ids[rng.randrange(len(ids))] for _ in ids] for _ in range(resamples)] if ids else []
+    out: dict[str, dict[str, Any]] = {}
+    for k in COMPARE:
+        f = METRICS[k]
+        va, vb = f([by_a[i] for i in ids]), f([by_b[i] for i in ids])
+        diff = None if va is None or vb is None else vb - va
+        stats = []
+        for d in draws:
+            x, y = f([by_a[i] for i in d]), f([by_b[i] for i in d])
+            if x is not None and y is not None:
+                stats.append(y - x)
+        ci = [percentile(stats, 0.025), percentile(stats, 0.975)] if stats else None
+        out[k] = {
+            "a": _round(va),
+            "b": _round(vb),
+            "diff": _round(diff),
+            "ci95": None if ci is None else [_round(x) for x in ci],
+        }
+    return {"n_paired": len(ids), "metrics": out}

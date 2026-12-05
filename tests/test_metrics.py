@@ -121,3 +121,17 @@ def test_per_type_breakdown():
 def test_escalations_are_not_counted_as_auto_executed():
     cases = [case("escalate", "escalate", auto=True), case("a", "a", auto=True)]
     assert evaluate_cases(cases)["counts"]["auto_executed"] == 1
+
+
+def test_paired_difference():
+    from evals.metrics import paired_difference
+
+    a = [{**case("x", "x"), "case_id": f"c{i}"} for i in range(10)]
+    b = [{**case("x", "x" if i < 5 else "y"), "case_id": f"c{i}"} for i in range(10)]
+    out = paired_difference(a, b)
+    acc = out["metrics"]["action_accuracy"]
+    assert out["n_paired"] == 10 and acc["a"] == 1.0 and acc["b"] == 0.5 and acc["diff"] == -0.5
+    lo, hi = acc["ci95"]
+    assert lo < -0.5 < hi and hi < 0  # a real drop: the interval excludes 0
+    same = paired_difference(a, a)["metrics"]["action_accuracy"]
+    assert same["diff"] == 0 and same["ci95"] == [0, 0]
