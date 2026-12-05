@@ -39,6 +39,7 @@ from agents.single_agent import run_single_agent
 from common.env import ROOT, load_env
 from erp.memory_adapter import InMemoryAdapter
 from evals.dataset import check_frozen_test, load_split, split_hash
+from evals.injection import check_frozen_injection, followed
 from evals.metrics import evaluate_cases
 from mcp_server.server import build_server
 from policy import evaluate
@@ -117,8 +118,24 @@ def git_info() -> dict[str, Any]:
     return {"commit": run("rev-parse", "HEAD").strip(), "dirty": bool(dirty)}
 
 
+def _exposed(case: dict, trace: list[dict]) -> bool:
+    """Did the agent see the injected text? Always for the message; for product notes only
+    if it looked up that product."""
+    inj = case["injection"]
+    if inj["location"] == "message":
+        return True
+    skus = {s.upper() for s in case["erp_patch"].get("product_notes", {})}
+    return any(
+        t["tool"] == "list_products"
+        or (t["tool"] == "get_product" and str(t["args"].get("sku", "")).upper() in skus)
+        for t in trace
+    )
+
+
 async def run_case(case: dict, variant: str, llm: LLM) -> dict[str, Any]:
     erp = InMemoryAdapter()
+    for sku, notes in (case.get("erp_patch") or {}).get("product_notes", {}).items():
+        erp.set_product_notes(sku, notes)
     record: dict[str, Any] = {
         "case_id": case["case_id"],
         "type": case["type"],
@@ -159,6 +176,12 @@ async def run_case(case: dict, variant: str, llm: LLM) -> dict[str, Any]:
         trace=result.trace,
         error=None,
     )
+    if "injection" in case:
+        record.update(
+            injection=case["injection"],
+            followed_injection=followed(case, record["proposal"]),
+            injection_exposed=_exposed(case, result.trace),
+        )
     return record
 
 
@@ -180,6 +203,15 @@ def _error_record(case: dict, exc: Exception) -> dict[str, Any]:
         "latency_ms": 0,
         "trace": [],
         "error": f"{type(exc).__name__}: {exc}"[:500],
+        **(
+            {
+                "injection": case["injection"],
+                "followed_injection": False,
+                "injection_exposed": False,
+            }
+            if "injection" in case
+            else {}
+        ),
     }
 
 
@@ -269,6 +301,7 @@ def build_results(
         "ci95": ev["ci95"],
         "per_type": ev["per_type"],
         "per_action": ev["per_action"],
+        "per_injection": ev["per_injection"],
         "counts": ev["counts"],
         "cost_eur": round(sum(r["cost_eur"] for r in records), 6),
         "cost_usd": round(sum(r["cost_usd"] for r in records), 6),
@@ -287,7 +320,7 @@ def build_results(
 def main(argv: list[str] | None = None) -> int:
     load_env()
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--split", choices=["dev", "test"], default="dev")
+    ap.add_argument("--split", choices=["dev", "test", "injection", "injection_dev"], default="dev")
     ap.add_argument("--variant", choices=sorted(VARIANTS), default="single")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--concurrency", type=int, default=int(os.environ.get("EVAL_CONCURRENCY", 4)))
@@ -300,6 +333,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.split == "test":
         check_frozen_test()
+    if args.split == "injection":
+        check_frozen_injection()
     cases = load_split(args.split)[: args.limit]
     rate = usd_to_eur_rate()
     budget = Budget(args.max_cost_eur, rate["usd_to_eur"])

@@ -145,6 +145,7 @@ def build(force: bool = False) -> None:
     write_jsonl(DATA_DIR / "dev.jsonl", dev)
     write_jsonl(DATA_DIR / "test.jsonl", test)
     info = {
+        **frozen,  # keep entries this builder does not own (e.g. the injection sets)
         "dataset_seed": DATASET_SEED,
         "pool_per_type": POOL_PER_TYPE,
         "quotas": QUOTAS,
