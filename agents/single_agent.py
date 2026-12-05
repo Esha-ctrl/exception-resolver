@@ -21,6 +21,7 @@ from pydantic import ValidationError
 
 from agents.llm import LLM
 from agents.prompts import system_prompt
+from common import tracing
 from common.proposal import Action, ResolutionProposal
 from erp.seed_data import ANCHOR_DATE
 from policy.engine import load_config
@@ -133,10 +134,16 @@ def build_graph(llm: LLM, tools: list[BaseTool], max_tool_calls: int = MAX_TOOL_
                         proposal, result = candidate, "Proposal received."
                 elif name in by_name:
                     calls += 1
-                    out = await by_name[name].ainvoke(args)
-                    result = _as_text(out)
+                    with tracing.observe(name, as_type="tool", input=args) as obs:
+                        out = await by_name[name].ainvoke(args)
+                        result = _as_text(out)
+                        if obs is not None:
+                            obs.update(output=result)
                 else:
                     result = f"Error: unknown tool {name!r}."
+            if name == SUBMIT:
+                with tracing.observe(SUBMIT, as_type="tool", input=args, output=result):
+                    pass
             trace.append({"tool": name, "args": args, "error": result.startswith("Error")})
             messages.append({"role": "tool", "tool_call_id": tc["id"], "content": result})
         out: State = {"messages": messages, "trace": trace, "tool_calls": calls}
@@ -170,8 +177,8 @@ def build_graph(llm: LLM, tools: list[BaseTool], max_tool_calls: int = MAX_TOOL_
         return "agent"
 
     g = StateGraph(State)
-    g.add_node("agent", agent)
-    g.add_node("tools", tools_node)
+    g.add_node("agent", tracing.traced_node("node: agent", agent))
+    g.add_node("tools", tracing.traced_node("node: tools", tools_node))
     g.add_node("nudge", nudge)
     g.add_node("give_up", give_up)
     g.set_entry_point("agent")

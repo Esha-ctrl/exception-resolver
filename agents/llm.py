@@ -82,6 +82,34 @@ class LiteLLMChat:
         )
 
 
+class TracedLLM:
+    """Records every call as a Langfuse generation (tokens, cache tokens, cost in USD as
+    LiteLLM computed it). Transparent when tracing is off."""
+
+    def __init__(self, inner: LLM) -> None:
+        self.inner, self.model = inner, inner.model
+
+    async def __call__(self, messages: list[dict], tools: list[dict]) -> LLMReply:
+        from common import tracing
+
+        with tracing.observe("llm", as_type="generation", model=self.model, input=messages) as gen:
+            reply = await self.inner(messages, tools)
+            if gen is not None:
+                gen.update(
+                    output=reply.message,
+                    usage_details={
+                        "input": reply.input_tokens
+                        - reply.cache_read_tokens
+                        - reply.cache_write_tokens,
+                        "cache_read_input_tokens": reply.cache_read_tokens,
+                        "cache_creation_input_tokens": reply.cache_write_tokens,
+                        "output": reply.output_tokens,
+                    },
+                    cost_details={"total": reply.cost_usd},
+                )
+            return reply
+
+
 @dataclass
 class FakeLLM:
     """Returns scripted assistant messages in order. Records what it was sent."""
