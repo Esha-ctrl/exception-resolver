@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Milestones 1-4. Approval UI, injection tests and tracing come in M5.
+Status: Milestones 1-5.
 
 ```
 make simulate ──► simulator/ ──► exception_events + scenario_labels (app Postgres)
@@ -15,7 +15,30 @@ make worker ───► worker/run.py ─────────┤
                     │ 6 audit_log at every step                   ▼
                     ▼                                     ERPAdapter ──► Odoo 18 (Docker)
                proposals, approvals, audit_log                       └► InMemoryAdapter
+                    ▲
+                    │ inbox, detail + live ERP diff, approve / edit / reject, audit log
+  ui/ (React) ──/api──► api/app.py (FastAPI)
+                    │ approve: re-run policy ─► human:<name> token ─► mcp_server executor ─► ERP
 ```
+
+## Approval API and UI
+
+`make api` serves `api/app.py`; `make ui` serves the React app, which proxies `/api` to it.
+The inbox lists proposals that are `pending_approval`, `escalated` or `execution_failed`.
+The detail view shows the event, the proposal (parameters, rationale, evidence, tier, policy
+reasons) and a before → after diff computed by `api/diff.py` from the live ERP. Approving
+re-runs the policy engine on the (possibly edited) proposal, refuses it if it fails, then
+issues a single-use `human:<name>` token and runs the write through the same in-process
+executor MCP server that checks and consumes tokens for automatic writes. Drafts and the two
+actions without an ERP write (`split_delivery`, `reallocate_stock`) are recorded as approved
+for a person to carry out (D18).
+
+## Tracing
+
+`common/tracing.py` wraps each case (eval runner and worker) in one Langfuse trace with a span
+per graph node, a generation per LLM call (tokens, cache tokens, cost) and an observation per
+MCP tool call, tagged with case id, variant, model and commit (D17). It is a no-op without
+Langfuse keys or with `TRACING=0`.
 
 ## Agent variants
 
@@ -58,7 +81,9 @@ LLM spend is capped per run by `MAX_EVAL_COST_EUR`, and prompt caching is on by 
 | `agents/` | Single-agent loop, multi-agent supervisor and specialists (LangGraph), shared SOP prompt, LiteLLM chat with prompt caching, scripted fake LLM for tests |
 | `evals/` | Dataset (frozen test split), runner with cost cap, metrics, report |
 | `worker/` | Orchestrates one event end to end and writes the audit trail |
-| `common/` | `ResolutionProposal` schema, `.env` loader, ERP backend selection |
+| `api/` | FastAPI approval API and the ERP diff for a proposal |
+| `ui/` | Vite + React + TypeScript approval screen |
+| `common/` | `ResolutionProposal` schema, `.env` loader, ERP backend selection, Langfuse tracing |
 
 ## Where safety lives (code, not prompts)
 
@@ -76,8 +101,11 @@ LLM spend is capped per run by `MAX_EVAL_COST_EUR`, and prompt caching is on by 
 ## Known limitations
 
 - `split_delivery` and `reallocate_stock` can be proposed and approved, but have no ERP
-  write yet; executing them after human approval comes with the approval UI (M5).
+  write: approval records the decision and a person carries it out in Odoo (D18).
 - With `ERP_BACKEND=memory`, the agent's and the executor's MCP servers are separate
   processes, each with its own in-memory ERP, so executed writes are not visible to later
   reads. `make worker` defaults to Odoo, where both share the same database.
-- `approval_issued` and `write_executed` audit rows carry the proposal id, not the event id.
+- `approval_issued` and `write_executed` audit rows carry the proposal id, not the event id
+  (the audit API joins them to their case).
+- The approval UI has no login: the reviewer types a name, stored with each decision. Fine
+  for local use and practitioner sessions, not for a shared deployment.
