@@ -49,14 +49,20 @@ def fmt_ci(ci: list[float] | None, kind: str) -> str:
     return "n/a" if not ci else f"{fmt(ci[0], kind)} – {fmt(ci[1], kind)}"
 
 
+def _group(r: dict) -> tuple[int, str, int]:
+    """Runs are comparable when split, model and requested size match. Test sorts first."""
+    return (0 if r["split"] == "test" else 1, r["model"], -r.get("n_requested", r["n"]))
+
+
 def latest_results(results_dir: Path = RESULTS_DIR) -> list[Path]:
-    newest: dict[tuple[str, str], tuple[str, Path]] = {}
+    """Newest results file per (variant, split, model, requested size)."""
+    newest: dict[tuple, tuple[str, Path]] = {}
     for p in sorted(results_dir.glob("*.json")):
         r = json.loads(p.read_text(encoding="utf-8"))
-        key = (r["variant"], r["split"])
+        key = (r["variant"], r["split"], r["model"], r.get("n_requested", r["n"]))
         if key not in newest or r["started_at"] > newest[key][0]:
             newest[key] = (r["started_at"], p)
-    return [p for _, p in sorted(newest.values(), key=lambda v: v[1].name)]
+    return [p for _, p in newest.values()]
 
 
 def _per_action_from_cases(path: Path) -> dict | None:
@@ -84,7 +90,7 @@ def _cache_line(r: dict) -> str:
 def section(r: dict[str, Any], path: Path) -> list[str]:
     kinds = {k: kind for k, _, kind in ROWS}
     out = [
-        f"## {r['variant']} agent, {r['split']} split",
+        f"## {r['variant']} agent, {r['split']} split ({r['model']}, {r['n']} cases)",
         "",
         f"- Results file: [`{path.name}`]({path.name})",
         f"- Model: `{r['model']}` · commit `{r['commit'][:7]}`"
@@ -161,7 +167,7 @@ def comparison(single: tuple[dict, Path], multi: tuple[dict, Path]) -> list[str]
     kinds = {k: kind for k, _, kind in ROWS}
     names = {k: n for k, n, _ in ROWS}
     out = [
-        f"## Comparison: multi-agent minus single agent, {rs['split']} split",
+        f"## Comparison: multi-agent minus single agent, {rs['split']} split ({rs['model']})",
         "",
         f"Same split (hash `{rs['split_hash'][:16]}…`), {cmp['n_paired']} paired cases. "
         f"Single: `{ps.name}` ({rs['model']}); multi: `{pm.name}` ({rm['model']}). "
@@ -206,10 +212,14 @@ def build_report(paths: list[Path]) -> str:
     if not paths:
         return "\n".join(out + ["No results yet: not measured yet.", ""])
     loaded = [(json.loads(p.read_text(encoding="utf-8")), p) for p in paths]
+    groups: dict[tuple, list] = {}
     for r, p in loaded:
-        out += section(r, p)
-    for split in ("test", "dev"):
-        by_variant = {r["variant"]: (r, p) for r, p in loaded if r["split"] == split}
+        groups.setdefault(_group(r), []).append((r, p))
+    for key in sorted(groups):
+        runs = sorted(groups[key], key=lambda rp: rp[0]["variant"] != "single")
+        for r, p in runs:
+            out += section(r, p)
+        by_variant = {r["variant"]: (r, p) for r, p in runs}
         if {"single", "multi"} <= by_variant.keys():
             s, m = by_variant["single"], by_variant["multi"]
             if s[0]["split_hash"] == m[0]["split_hash"]:
