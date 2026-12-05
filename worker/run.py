@@ -103,7 +103,7 @@ async def process_event(
         detail={"action": p.action, "params": p.params, "evidence": p.evidence},
     )
 
-    decision = evaluate(p, erp)
+    decision = evaluate(p, erp, event=event)
     store.update_proposal(
         conn, pid, risk_tier=decision.tier, policy_ok=decision.ok, policy_reasons=decision.reasons
     )
