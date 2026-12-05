@@ -1,6 +1,6 @@
 # Recipes use only commands that work in both sh and Windows cmd.
 .DEFAULT_GOAL := help
-.PHONY: help install up down reset seed simulate worker eval report replay api ui ui-install test test-unit lint fmt
+.PHONY: help install up down reset seed simulate worker eval report judge replay api ui ui-install test test-unit lint fmt
 
 N ?= 10
 SEED ?= 1
@@ -40,6 +40,9 @@ eval:  ## Run an eval (make eval SPLIT=dev VARIANT=single LIMIT=20); capped by M
 
 report:  ## Write results/REPORT.md from the newest results file per variant and split
 	uv run python -m evals.report
+
+judge:  ## Rationale-quality judge over an eval results file (make judge RESULTS=results/<run>.json)
+	uv run python -m evals.judge run --results $(RESULTS)
 
 replay:  ## Export the demo runs in replay/ as static JSON (no LLM calls); open replay/index.html
 	uv run python -m replay.export

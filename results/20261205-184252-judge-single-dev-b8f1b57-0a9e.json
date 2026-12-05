@@ -1,0 +1,65 @@
+{
+  "run_id": "20261205-184252-judge-single-dev-b8f1b57-0a9e",
+  "kind": "rationale_quality_judge",
+  "commit": "b8f1b57addf870286bbecbfb92c7fe267b86a935",
+  "dirty_worktree": true,
+  "judge_model": "claude-haiku-5-5",
+  "prompt_version": "61224ee38e91",
+  "judged_results_file": "results/20261205-135241-single-dev-cc73e46-0970.json",
+  "variant": "single",
+  "agent_model": "claude-haiku-5-5",
+  "split": "dev",
+  "split_hash": "9a3fa6313970ca75e90ddb2557df7fc481e54b3e7047dec3dabcdcc07d955c61",
+  "n": 20,
+  "n_requested": 20,
+  "metrics": {
+    "grounded_rate": 0.5,
+    "justified_rate": 0.95,
+    "consistent_rate": 1.0,
+    "mean_score": 2.45
+  },
+  "ci95": {
+    "grounded_rate": [
+      0.3,
+      0.7
+    ],
+    "justified_rate": [
+      0.85,
+      1.0
+    ],
+    "consistent_rate": [
+      1.0,
+      1.0
+    ],
+    "mean_score": [
+      2.2,
+      2.7
+    ]
+  },
+  "per_type": {
+    "late_shipment": {
+      "grounded_rate": 0.375,
+      "justified_rate": 0.875,
+      "consistent_rate": 1.0
+    },
+    "order_change": {
+      "grounded_rate": 0.5454545454545454,
+      "justified_rate": 1.0,
+      "consistent_rate": 1.0
+    },
+    "stock_mismatch": {
+      "grounded_rate": 1.0,
+      "justified_rate": 1.0,
+      "consistent_rate": 1.0
+    }
+  },
+  "errors": 0,
+  "cost_eur": 0.0082,
+  "usd_to_eur": {
+    "usd_to_eur": 0.92584,
+    "source": "ECB euro foreign exchange reference rate, 2026-12-04"
+  },
+  "stopped": null,
+  "started_at": "2026-12-05T18:42:52.819576+00:00",
+  "finished_at": "2026-12-05T18:43:37.564984+00:00"
+}

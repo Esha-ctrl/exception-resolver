@@ -124,3 +124,23 @@ Written and committed before the runs.
 - **Reviewer identity:** a typed name, kept in the browser's localStorage, with no login. The brief puts authentication beyond a simple local login out of scope. The name is an attribution, not a security boundary: the policy engine and the token decide what can run.
 - **Why:** human approval must not be a second, weaker path to the ERP. Reusing the policy engine and the token-checking executor means the UI cannot do anything a Tier 2 token couldn't, and a test proves an edit that violates policy cannot be approved (`tests/test_api.py`).
 - **Alternatives:** writing to the ERP directly from the API (bypasses the token check); a component library such as MUI (another dependency for one screen); server-rendered pages (the brief asks for TypeScript).
+
+## D19: Rationale-quality judge: three yes/no criteria, checked against a person; frozen before the test split (2026-12-05)
+
+- **What:** `evals/judge.py` grades only the *rationale* of each proposal, never the action (that is scored by code from the labels). There are three yes/no criteria: **grounded** (every fact and calculation matches the message or the tool outputs), **justified** (states the deciding rule or comparison) and **consistent** (supports the action and parameters actually proposed). The score is the number of yes answers (0–3). The judge gets the operating procedure the agent followed, the exception text exactly as the agent received it (`_event_text`), every tool call with its output (rebuilt as in the replay export) and the proposal. It does not see the label. It answers through a `submit_grades` tool call; a reply without one is recorded as an error, never as a grade.
+- **Judge model:** `claude-haiku-5-5` (`MODEL_JUDGE`), with up to 4,000 output tokens so it can think. That makes it a different, cheaper model from the agent it grades (Sonnet 5.5). Prompt version `61224ee38e91` (a hash of the system prompt, stored in every judge results file).
+- **How it was developed, on the dev split only:** six runs on dev proposals (Haiku agent), all kept in `results/*-judge-single-dev-*`. Each fix was checked by hand against the tool outputs:
+  1. Without the procedure, the judge called quoted rules unverifiable: the procedure was added.
+  2. With a 400–600 token cap, Haiku and Sonnet were cut off while thinking, which gave empty notes, missing tool calls and self-contradicting grades: the cap was raised to 4,000.
+  3. Sonnet 5.5 does not support a forced tool choice, so no tool choice is forced.
+  4. The judge was not shown the sender's email the agent saw: it now gets the identical event text.
+
+  On the 60 dev cases it had not seen, its 10 "no" grades all name a checkable problem: wrong date sums, a scheduled receipt called "received", "only open order" claims that no lookup supported, a rounding error.
+- **Protocol, fixed before any test-split use:**
+  1. `judge sheet` draws 30 test-split proposals, 5 per variant and type (seed 0), into `docs/judge-review.md`. The sheet is blind: no label, variant or judge grades.
+  2. The judge runs once on all 120 single and 120 multi test proposals (cap EUR 1 each), and those results are committed **before** the person grades.
+  3. The person (the author) grades the sheet.
+  4. `judge agreement` reports, per criterion: raw agreement, Cohen's kappa, and yes counts for both. Kappa is unstable when almost every answer is yes, so raw agreement and counts are always shown with it.
+
+  The judge prompt does not change after step 1. Its rationale-quality scores are reported only with their agreement result, and never as a main metric.
+- **Alternatives:** a 1–5 holistic score (harder to grade consistently and to compare); Sonnet as judge (grading its own outputs, about 30 times the cost); no judge, writing "not measured" (the brief asks for it, and with no practitioner testing it is the only human check on output quality beyond the labels).

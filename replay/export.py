@@ -14,18 +14,13 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from typing import Any
-
-from mcp.shared.memory import create_connected_server_and_client_session
 
 from api.diff import DRAFTS
-from erp.memory_adapter import InMemoryAdapter
-from mcp_server.server import build_server
+from evals.tool_outputs import rebuild_steps
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 OUT = ROOT / "replay" / "runs"
-MAX_OUTPUT_CHARS = 4000
 
 # (file stem in results/, dataset, case id, why it is in the demo)
 PICKS = [
@@ -83,42 +78,6 @@ def _load_jsonl(path: Path) -> dict[str, dict]:
     }
 
 
-def _parse(text: str) -> Any:
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        return text if len(text) <= MAX_OUTPUT_CHARS else text[:MAX_OUTPUT_CHARS] + " …"
-
-
-def _output(tool: str, result: Any) -> Any:
-    """MCP returns one content block per record for list tools."""
-    parsed = [_parse(getattr(b, "text", "")) for b in result.content]
-    if tool.startswith("list_"):
-        return parsed
-    return parsed[0] if len(parsed) == 1 else parsed
-
-
-async def _replay_tools(case: dict, trace: list[dict]) -> list[dict]:
-    erp = InMemoryAdapter()
-    for sku, notes in (case.get("erp_patch") or {}).get("product_notes", {}).items():
-        erp.set_product_notes(sku, notes)
-    steps = []
-    async with create_connected_server_and_client_session(build_server("single", erp)) as s:
-        for t in trace:
-            if t["tool"] == "submit_proposal":
-                continue
-            result = await s.call_tool(t["tool"], t.get("args") or {})
-            steps.append(
-                {
-                    "tool": t["tool"],
-                    "args": t.get("args") or {},
-                    "error": bool(result.isError),
-                    "output": _output(t["tool"], result),
-                }
-            )
-    return steps
-
-
 def _outcome(rec: dict) -> str:
     if rec["proposal"]["action"] == "escalate":
         return "escalated to a person"
@@ -133,7 +92,7 @@ async def export_one(stem: str, split: str, case_id: str, why: str) -> dict:
     meta = json.loads((RESULTS / f"{stem}.json").read_text(encoding="utf-8"))
     rec = _load_jsonl(RESULTS / f"{stem}.cases.jsonl")[case_id]
     case = _load_jsonl(ROOT / "evals" / "data" / f"{split}.jsonl")[case_id]
-    steps = await _replay_tools(case, rec["trace"])
+    steps = await rebuild_steps(case, rec["trace"])
     correct = rec["proposal"]["action"] == rec["label"]["action"]
     run = {
         "case_id": case_id,

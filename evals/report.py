@@ -70,6 +70,8 @@ def latest_results(results_dir: Path = RESULTS_DIR) -> list[Path]:
     newest: dict[tuple, tuple[str, Path]] = {}
     for p in sorted(results_dir.glob("*.json")):
         r = json.loads(p.read_text(encoding="utf-8"))
+        if "kind" in r:  # judge and agreement files have their own section
+            continue
         key = (r["variant"], r["split"], r["model"], r.get("n_requested", r["n"]))
         if key not in newest or r["started_at"] > newest[key][0]:
             newest[key] = (r["started_at"], p)
