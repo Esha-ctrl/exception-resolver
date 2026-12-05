@@ -90,6 +90,11 @@ def test_tier1_is_auto_executed_through_mcp(db, spec):
     ]
     used = db.execute("SELECT issued_by, used_at FROM approvals").fetchone()
     assert used["issued_by"] == "policy" and used["used_at"] is not None
+    # the diff is recorded before the write, so "before" is the old date
+    done = db.execute("SELECT detail FROM audit_log WHERE step = 'auto_executed'").fetchone()
+    change = done["detail"]["diff"]["changes"][0]
+    assert (change["before"], change["after"]) == (str(po.expected_date), str(new))
+    assert db.execute("SELECT variant FROM proposals").fetchone()["variant"] == "single"
 
 
 def test_tier2_waits_for_a_person_and_erp_is_unchanged(db, spec):
