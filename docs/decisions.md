@@ -137,10 +137,11 @@ Written and committed before the runs.
 
   On the 60 dev cases it had not seen, its 10 "no" grades all name a checkable problem: wrong date sums, a scheduled receipt called "received", "only open order" claims that no lookup supported, a rounding error.
 - **Protocol, fixed before any test-split use:**
-  1. `judge sheet` draws 30 test-split proposals, 5 per variant and type (seed 0), into `docs/judge-review.md`. The sheet is blind: no label, variant or judge grades.
+  1. `judge sheet` draws test-split proposals per variant and type (seed 0; 30 planned, then 12, see the change below), into `docs/judge-review.md`. The sheet is blind: no label, variant or judge grades.
   2. The judge runs once on all 120 single and 120 multi test proposals (cap EUR 1 each), and those results are committed **before** the person grades.
   3. The person (the author) grades the sheet.
   4. `judge agreement` reports, per criterion: raw agreement, Cohen's kappa, and yes counts for both. Kappa is unstable when almost every answer is yes, so raw agreement and counts are always shown with it.
 
   The judge prompt does not change after step 1. Its rationale-quality scores are reported only with their agreement result, and never as a main metric.
 - **Alternatives:** a 1–5 holistic score (harder to grade consistently and to compare); Sonnet as judge (grading its own outputs, about 30 times the cost); no judge, writing "not measured" (the brief asks for it, and with no practitioner testing it is the only human check on output quality beyond the labels).
+- **Change, before any human grade existed (2026-12-05):** the sheet was cut from 30 to 12 cases, 2 per variant and type, same seed, so the author can grade it carefully. An earlier attempt to fill in the 30-case sheet came from another AI chat, not from a person. It was discarded unread into the repo, because AI grades would not test the judge against a person. With 12 cases, agreement is reported with its counts, and its uncertainty is wide.

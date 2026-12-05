@@ -2,7 +2,7 @@
 
 The main metrics (action and parameter accuracy, escalation, safety) are computed by code
 from the labels. This scores only the *rationale* of each proposal, on three yes/no
-criteria, and is reported next to its agreement with a person on 30 cases (D19).
+criteria, and is reported next to its agreement with a person on 12 cases (D19).
 
     uv run python -m evals.judge sheet  --results results/<single>.json results/<multi>.json
     uv run python -m evals.judge run    --results results/<run>.json   [--limit N]
@@ -45,7 +45,7 @@ SHEET = ROOT / "docs" / "judge-review.md"
 SHEET_KEYS = ROOT / "evals" / "data" / "judge-review-keys.json"  # case number -> key, kept
 # out of the sheet so the person grading does not see which variant wrote a rationale
 CRITERIA = ("grounded", "justified", "consistent")
-SHEET_PER_STRATUM = 5  # per (variant, type): 2 variants x 3 types x 5 = 30 cases
+SHEET_PER_STRATUM = 2  # per (variant, type): 2 variants x 3 types x 2 = 12 cases (D19)
 SHEET_SEED = 0
 
 DEFINITIONS = {
