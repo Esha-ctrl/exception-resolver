@@ -25,7 +25,23 @@ class ApprovalError(PermissionError):
     """Raised when an approval token is missing, unknown, used, expired or does not match."""
 
 
-def params_hash(params: dict[str, Any]) -> str:
+def canonical_params(action: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Normalise through the action's schema, so 40 == 40.0 and omitted == None.
+    Unknown actions or invalid params are kept as given (and will simply not match)."""
+    from common.proposal import PARAMS_MODELS
+
+    model = PARAMS_MODELS.get(action)
+    if model is None:
+        return params
+    try:
+        return model.model_validate(params).model_dump(mode="json", exclude_none=True)
+    except ValueError:
+        return params
+
+
+def params_hash(params: dict[str, Any], action: str | None = None) -> str:
+    if action is not None:
+        params = canonical_params(action, params)
     canonical = json.dumps(params, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonical.encode()).hexdigest()
 
@@ -55,7 +71,7 @@ def issue_approval(
             approval_id,
             proposal_id,
             action,
-            params_hash(params),
+            params_hash(params, action),
             risk_tier,
             issued_by,
             datetime.now(UTC) + ttl,
@@ -83,7 +99,7 @@ def consume_approval(
              AND action = %s AND params_hash = %s
              AND (risk_tier < 2 OR issued_by LIKE 'human:%%')
            RETURNING *""",
-        (approval_id, action, params_hash(params)),
+        (approval_id, action, params_hash(params, action)),
     ).fetchone()
     if row:
         return row
@@ -99,6 +115,6 @@ def consume_approval(
         raise ApprovalError("approval_id expired")
     if known["action"] != action:
         raise ApprovalError(f"approval_id is for {known['action']!r}, not {action!r}")
-    if known["params_hash"] != params_hash(params):
+    if known["params_hash"] != params_hash(params, action):
         raise ApprovalError("parameters differ from the approved ones")
     raise ApprovalError("Tier 2 action needs a human approval")
