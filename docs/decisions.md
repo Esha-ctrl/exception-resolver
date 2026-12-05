@@ -77,3 +77,19 @@ Short records: what was decided, why, and what else was considered.
 - **Why:** reported numbers must come from data the agents were never tuned on (ground rule 2). Frozen after two hand reviews of 40 labels each (39/40, then 40/40; [labelling.md](labelling.md)).
 - **Changing it:** only with a new decision record explaining why, a new hash, and fresh results for every variant. Old results then stay in `results/` with the old hash.
 - **Alternatives:** freezing before the hand review (would have locked in the negative-recount bug and the action imbalance).
+
+## D13: Multi-agent design: supervisor plus three scoped specialists (2026-12-05)
+
+- **What:** a supervisor LLM with one tool, `route_to(inbound | inventory | order)`, and no ERP access hands each exception to one specialist. Each specialist runs the same investigate-then-submit loop as the single agent, with the shared core prompt plus only its own SOP section, and only the tools of its own MCP scope (a separate MCP session per specialist; the server rejects anything outside the scope). All variants submit the same `ResolutionProposal`, so policy, approvals and metrics are identical. If the supervisor gives no valid route after 3 attempts, the case is escalated.
+- **The supervisor does not see the event's `type` field** (only source, structured fields and message). Otherwise routing would be a lookup, not a decision. Routing accuracy is reported for the multi variant.
+- **Why this shape:** it is the design the brief asks for and the common pattern in practice (narrow agents, least-privilege tools). It also isolates what the comparison measures: same model, same loop, same SOP text; only the split into supervisor and specialists differs.
+- **Alternatives:** routing by the `type` field in code (no supervisor to evaluate); a supervisor that reviews the specialist's proposal (doubles cost; can be added later if the data suggests it); specialists that hand off to each other (harder to bound in cost and steps).
+
+## D14: Final test-split runs: protocol fixed before running (2026-12-05)
+
+Written and committed before the runs.
+
+- **Runs:** single, then multi, each exactly **once** on the frozen test split (120 cases, hash `9ff8e420ffa58875…`), model `claude-sonnet-5-5`, prompt caching on, concurrency 4, from one clean commit. The prompts were tuned on dev only (two Haiku runs), and the same SOP text is used by both variants.
+- **Budget:** `--max-cost-eur 7` per run. Projected from the 5-case Sonnet smoke runs: about EUR 2.9 (single) and EUR 3.1 (multi). A run stopped by the cap is reported as incomplete, not rerun.
+- **Reruns:** only if infrastructure fails (API outage, or cases that crash with an API error after 3 retries), and then the whole run is repeated once and the reason recorded here. A rerun is never chosen because of its scores; both files stay in `results/`.
+- **Reporting:** the README table takes its numbers from these two results files only, states the paired difference with its 95% CI, and says plainly if the multi-agent design does not win.

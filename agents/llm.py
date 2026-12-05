@@ -63,6 +63,7 @@ class LiteLLMChat:
             messages=with_cache_breakpoints(messages) if self.cache else messages,
             tools=tools,
             max_tokens=self.max_tokens,
+            num_retries=3,  # transient API errors (overload, rate limit) are not model behaviour
         )
         msg = resp.choices[0].message.model_dump(exclude_none=True)
         msg.setdefault("content", "")
