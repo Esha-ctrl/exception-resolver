@@ -36,7 +36,7 @@ Short records: what was decided, why, and what else was considered.
 
 ## D6: Anthropic models via LiteLLM; Haiku 5.5 for development, Sonnet 5.5 for the final run (2026-12-05)
 
-- **What:** `MODEL_AGENT=claude-haiku-5-5` (and `MODEL_JUDGE`) during development and CI smoke runs; the single final test-split comparison in M4 runs on `claude-sonnet-5-5`, same model for both variants. Calls go through LiteLLM (`langchain-litellm` inside LangGraph). Budget: EUR 10-20 per month, enforced per run by `MAX_EVAL_COST_EUR`.
+- **What:** `MODEL_AGENT=claude-haiku-5-5` (and `MODEL_JUDGE`) during development and CI smoke runs; the single final test-split comparison in M4 runs on `claude-sonnet-5-5`, same model for both variants. Calls go through LiteLLM, called directly from the LangGraph nodes (see D8). Budget: EUR 10-20 per month, enforced per run by `MAX_EVAL_COST_EUR`.
 - **Why:** fits the budget while keeping a stronger model for the reported numbers. LiteLLM 1.112.2 lists both models with Anthropic's list prices, so cost per call comes from LiteLLM as the brief planned.
 - **Known API constraints to respect:** Sonnet 5.5 rejects forced `tool_choice` (`any`/`tool`) and non-default `temperature`; the final proposal therefore uses structured output, not a forced tool call.
 - **Alternatives:** Opus 5.5 for the final run (roughly twice Sonnet's price; over budget for a full comparison); `langchain-anthropic` directly (kept as the fallback if LiteLLM falls behind the API).
@@ -46,3 +46,15 @@ Short records: what was decided, why, and what else was considered.
 - **What:** tracing goes to Langfuse Cloud's EU region (`https://cloud.langfuse.com`), free Hobby tier.
 - **Why:** EU data region (the user is in Germany); no extra containers to run.
 - **Alternatives:** self-hosted Langfuse v3 (needs ClickHouse, Redis and MinIO locally); Arize Phoenix (fallback named in the brief).
+
+## D8: `mcp` pinned to 1.x; LiteLLM called directly, without `langchain-litellm` (2026-12-05)
+
+- **What:** `mcp>=1.24,<2` (FastMCP). LangGraph nodes call `litellm.completion` themselves; MCP tools are loaded with `langchain-mcp-adapters`.
+- **Why:** `mcp` 2.x renamed FastMCP to `MCPServer`, and `langchain-mcp-adapters` 0.3.1 fails to import against it. `langchain-litellm` 0.12 requires LiteLLM's `mcp` extra, which needs `mcp` 2.x, so the two cannot be installed together. Calling LiteLLM directly removes the conflict and gives direct access to per-call cost (`litellm.completion_cost`).
+- **Alternatives:** `mcp` 2.x with hand-written MCP-to-LangChain tool wrappers (drops `langchain-mcp-adapters`); revisit when the adapters support `mcp` 2.x.
+
+## D9: Approval tokens bound to action and exact parameters (2026-12-05)
+
+- **What:** every ERP write tool needs an `approval_id` from the `approvals` table: random, single-use, 30-minute expiry, tied to one proposal, one action and a SHA-256 hash of the canonical parameters. The policy engine may issue tokens only for Tier 0/1; Tier 2 needs `issued_by = human:<name>`. Consumption is one atomic `UPDATE ... WHERE used_at IS NULL ... RETURNING`.
+- **Why:** safety in code, not prompts (ground rule 5). The agent only has read tools, so it cannot call a write tool or mint a token; even a caller that has the write tools cannot reuse a token or change the approved parameters.
+- **Alternatives:** signed tokens such as JWT (no single-use guarantee without a store anyway); trusting a flag in the proposal (the model could set it).
