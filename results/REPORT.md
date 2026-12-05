@@ -602,3 +602,16 @@ Same split (hash `9a3fa6313970ca75…`), 5 paired cases. Single: `20261205-13572
 | Cost per case (EUR) | 0.0239 | 0.0260 | +0.0021 | -0.0010 – +0.0056 |
 | Latency p95 (s) | 11.5 | 13.6 | +2.1 | +1.0 – +2.7 |
 | Tool calls, mean | 7.0 | 6.6 | -0.4 | -1.0 – +0.4 |
+
+## Rationale quality (secondary score, LLM judge)
+
+Grades only the written rationale, on three yes/no criteria (D19); the main metrics above are computed by code from the labels.
+
+| Variant | Agent model | Judge | Grounded | Justified | Consistent | Mean score (0-3) | n | Cost | Results file |
+|---|---|---|---|---|---|---|---|---|---|
+| single | claude-sonnet-5-5 | claude-haiku-5-5 | 99.2% [97.5% – 100.0%] | 100.0% [100.0% – 100.0%] | 100.0% [100.0% – 100.0%] | 2.99 | 120 | EUR 0.0707 | `20261205-185847-judge-single-test-b968671-db7c.json` |
+| multi | claude-sonnet-5-5 | claude-haiku-5-5 | 99.2% [97.5% – 100.0%] | 99.2% [97.5% – 100.0%] | 100.0% [100.0% – 100.0%] | 2.98 | 120 | EUR 0.0736 | `20261205-190638-judge-multi-test-b968671-78ed.json` |
+
+Agreement with a person on 12 cases (`20261205-193133-judge-agreement-7e23a41.json`): grounded 100% (person yes 12, judge yes 12), justified 100% (person yes 12, judge yes 12), consistent 100% (person yes 12, judge yes 12). Neither answered no on any of these cases, so this shows only that the judge does not flag clean rationales; kappa is undefined.
+
+Against the proposals the labels mark wrong: single: 0 of 2 label misses flagged (judge flagged 1 of 120); multi: 1 of 4 label misses flagged (judge flagged 2 of 120). The judge is lenient: a high score does not show that the reasoning is sound.
