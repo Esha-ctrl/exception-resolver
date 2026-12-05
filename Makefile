@@ -1,6 +1,6 @@
 # Recipes use only commands that work in both sh and Windows cmd.
 .DEFAULT_GOAL := help
-.PHONY: help install up down reset seed simulate worker eval report test test-unit lint fmt
+.PHONY: help install up down reset seed simulate worker eval report api ui ui-install test test-unit lint fmt
 
 N ?= 10
 SEED ?= 1
@@ -40,6 +40,15 @@ eval:  ## Run an eval (make eval SPLIT=dev VARIANT=single LIMIT=20); capped by M
 
 report:  ## Write results/REPORT.md from the newest results file per variant and split
 	uv run python -m evals.report
+
+api:  ## Approval API on http://localhost:8000 (uses ERP_BACKEND, default odoo)
+	uv run uvicorn api.app:app --port 8000
+
+ui-install:  ## Install the approval UI's npm packages
+	cd ui && npm ci
+
+ui:  ## Approval UI on http://localhost:5173 (run `make api` too)
+	cd ui && npm run dev
 
 test:  ## Unit + contract tests on both adapters (Odoo tests skip if Odoo is down); no LLM calls
 	uv run pytest -q -rs
