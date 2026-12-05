@@ -26,7 +26,7 @@ jobs:
       REQUIRE_APP_DB: "1"
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - name: Lint
         run: |
