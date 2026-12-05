@@ -29,12 +29,25 @@ facts the agent quoted in its rationale.
 The agent's own text between tool calls is not recorded; its reasoning is in the proposal's
 `rationale`.
 
+## Single vs multi-agent traces
+
+For I4040-013, the viewer also shows both variants' Langfuse traces side by side, on one
+time scale: every LLM call (time, tokens, cost) and tool call. `make replay-traces`
+(`replay/export_traces.py`) fetched them once from Langfuse into `traces.json` / `traces.js`,
+converting cost to EUR with the rate stored in the results file. The page does not call
+Langfuse. The 120-case test-split comparison ran before tracing was added (D17), so these
+traces come from the injection-set run (same model and prompts). `tests/test_replay.py`
+checks that their trace ids and costs match the results files.
+
+Link to a run directly with its case id, e.g. `index.html#I4040-013`.
+
 ## Files
 
 - `index.json`: list of runs (`file`, `case_id`, `type`, `action`, `outcome`, `correct_action`,
   `why_shown`).
 - `runs/<case_id>.json`: one run.
 - `data.js`: the same runs as a script, so `index.html` also works when opened from disk.
+- `traces.json`, `traces.js`: the exported Langfuse traces for the side-by-side view.
 
 ## Run schema
 

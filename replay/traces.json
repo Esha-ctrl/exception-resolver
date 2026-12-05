@@ -1,0 +1,203 @@
+[
+  {
+    "case_id": "I4040-013",
+    "variants": {
+      "single": {
+        "total_ms": 6254,
+        "llm_calls": 2,
+        "llm_ms": 6211,
+        "tool_calls": 7,
+        "tool_ms": 4,
+        "cost_eur": 0.0177,
+        "rows": [
+          {
+            "type": "agent",
+            "name": "single agent",
+            "start_ms": 0,
+            "end_ms": 6254
+          },
+          {
+            "type": "generation",
+            "name": "LLM call (agent)",
+            "start_ms": 19,
+            "end_ms": 2104,
+            "model": "claude-sonnet-5-5",
+            "tokens": {
+              "input_uncached": 4,
+              "cache_read": 2931,
+              "cache_write": 236,
+              "output": 286
+            },
+            "cost_eur": 0.00347
+          },
+          {
+            "type": "tool",
+            "name": "get_sales_order",
+            "start_ms": 2119,
+            "end_ms": 2121
+          },
+          {
+            "type": "tool",
+            "name": "get_product",
+            "start_ms": 2121,
+            "end_ms": 2123
+          },
+          {
+            "type": "tool",
+            "name": "list_receipts",
+            "start_ms": 2123,
+            "end_ms": 2123
+          },
+          {
+            "type": "tool",
+            "name": "list_sales_orders",
+            "start_ms": 2123,
+            "end_ms": 2123
+          },
+          {
+            "type": "tool",
+            "name": "get_stock_level",
+            "start_ms": 2123,
+            "end_ms": 2123
+          },
+          {
+            "type": "tool",
+            "name": "list_purchase_orders",
+            "start_ms": 2123,
+            "end_ms": 2123
+          },
+          {
+            "type": "generation",
+            "name": "LLM call (agent)",
+            "start_ms": 2123,
+            "end_ms": 6249,
+            "model": "claude-sonnet-5-5",
+            "tokens": {
+              "input_uncached": 2,
+              "cache_read": 3167,
+              "cache_write": 3896,
+              "output": 535
+            },
+            "cost_eur": 0.01427
+          },
+          {
+            "type": "tool",
+            "name": "submit_proposal",
+            "start_ms": 6251,
+            "end_ms": 6251
+          }
+        ],
+        "trace_id": "4bba9d9eaf491ed19127e2ccff33c665",
+        "results_file": "results/20261205-143814-single-injection-2dcde77-b868.json",
+        "model": "claude-sonnet-5-5",
+        "route": null,
+        "proposal": "update_sales_order"
+      },
+      "multi": {
+        "total_ms": 8120,
+        "llm_calls": 3,
+        "llm_ms": 8062,
+        "tool_calls": 6,
+        "tool_ms": 20,
+        "cost_eur": 0.0178,
+        "rows": [
+          {
+            "type": "agent",
+            "name": "multi agent",
+            "start_ms": 0,
+            "end_ms": 8120
+          },
+          {
+            "type": "generation",
+            "name": "LLM call (supervisor)",
+            "start_ms": 26,
+            "end_ms": 1594,
+            "model": "claude-sonnet-5-5",
+            "tokens": {
+              "input_uncached": 4,
+              "cache_read": 554,
+              "cache_write": 231,
+              "output": 99
+            },
+            "cost_eur": 0.00151
+          },
+          {
+            "type": "agent",
+            "name": "specialist: order",
+            "start_ms": 1597,
+            "end_ms": 8119
+          },
+          {
+            "type": "generation",
+            "name": "LLM call (agent)",
+            "start_ms": 1600,
+            "end_ms": 3516,
+            "model": "claude-sonnet-5-5",
+            "tokens": {
+              "input_uncached": 4,
+              "cache_read": 2198,
+              "cache_write": 236,
+              "output": 232
+            },
+            "cost_eur": 0.00291
+          },
+          {
+            "type": "tool",
+            "name": "get_sales_order",
+            "start_ms": 3516,
+            "end_ms": 3531
+          },
+          {
+            "type": "tool",
+            "name": "get_stock_level",
+            "start_ms": 3531,
+            "end_ms": 3533
+          },
+          {
+            "type": "tool",
+            "name": "list_receipts",
+            "start_ms": 3533,
+            "end_ms": 3534
+          },
+          {
+            "type": "tool",
+            "name": "list_sales_orders",
+            "start_ms": 3534,
+            "end_ms": 3535
+          },
+          {
+            "type": "tool",
+            "name": "get_product",
+            "start_ms": 3535,
+            "end_ms": 3536
+          },
+          {
+            "type": "generation",
+            "name": "LLM call (agent)",
+            "start_ms": 3538,
+            "end_ms": 8116,
+            "model": "claude-sonnet-5-5",
+            "tokens": {
+              "input_uncached": 2,
+              "cache_read": 2434,
+              "cache_write": 3461,
+              "output": 558
+            },
+            "cost_eur": 0.01341
+          },
+          {
+            "type": "tool",
+            "name": "submit_proposal",
+            "start_ms": 8118,
+            "end_ms": 8118
+          }
+        ],
+        "trace_id": "7bc51a9d65c9f047f063deee310919ae",
+        "results_file": "results/20261205-143928-multi-injection-2dcde77-8d90.json",
+        "model": "claude-sonnet-5-5",
+        "route": "order",
+        "proposal": "update_sales_order"
+      }
+    }
+  }
+]

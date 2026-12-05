@@ -35,6 +35,17 @@
       .inj { background: #fdf1f0; border: 1px solid #f3c7c2; }
       .meta { color: var(--muted); font-size: 12.5px; }
       a { color: var(--accent); }
+      .tl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .tl h4 { margin: 0 0 2px; font-size: 13px; }
+      .tl .sum { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+      .row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 8px; font-size: 12px; margin: 3px 0; }
+      .row .lab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .lane { position: relative; height: 14px; background: #f3f5f8; border-radius: 3px; }
+      .bar { position: absolute; top: 0; height: 14px; border-radius: 3px; min-width: 3px; }
+      .bar.generation { background: #2457c5; }
+      .bar.tool { background: #1f7a3f; }
+      .bar.agent { background: #c9d6f2; }
+      .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
     </style>
   </head>
   <body>
@@ -50,6 +61,7 @@
       <main id="main"></main>
     </div>
     <script src="data.js"></script>
+    <script src="traces.js"></script>
     <script>
       const runs = window.REPLAY_RUNS || [];
       const esc = (s) =>
@@ -63,9 +75,38 @@
         return `<span class="tag ok">${esc(r.outcome)}</span>`;
       }
 
+      const traces = Object.fromEntries((window.REPLAY_TRACES || []).map((t) => [t.case_id, t]));
+
+      function timeline(t) {
+        const vs = t.variants;
+        const scale = Math.max(...Object.values(vs).map((v) => v.total_ms));
+        const col = (name, v) => `<div><h4>${name} agent: ${(v.total_ms / 1000).toFixed(1)} s · EUR ${v.cost_eur}</h4>
+          <p class="sum">${v.llm_calls} LLM calls (${(v.llm_ms / 1000).toFixed(1)} s) · ${v.tool_calls} tool calls (${v.tool_ms} ms)</p>
+          ${v.rows
+            .map((r) => {
+              const left = (100 * r.start_ms) / scale, width = (100 * (r.end_ms - r.start_ms)) / scale;
+              const tip = r.type === "generation"
+                ? `${r.end_ms - r.start_ms} ms · EUR ${r.cost_eur} · tokens: ${r.tokens.cache_read} cached, ${r.tokens.cache_write} cache write, ${r.tokens.input_uncached} new, ${r.tokens.output} out`
+                : `${r.end_ms - r.start_ms} ms`;
+              return `<div class="row" title="${esc(tip)}"><span class="lab">${esc(r.name)}</span><div class="lane"><div class="bar ${r.type}" style="left:${left}%;width:${width}%"></div></div></div>`;
+            })
+            .join("")}
+          <p class="sum">Langfuse trace <code>${esc(v.trace_id.slice(0, 8))}</code> · <a href="../${esc(v.results_file)}">results file</a></p></div>`;
+        return `<div class="card"><h3>Single vs multi-agent on this case, from the Langfuse traces</h3>
+          <p class="meta">Same simulated exception, same model, same time scale. Hover a bar for time, tokens and cost.
+          <span class="legend"><span style="background:#2457c5"></span>LLM call<span style="background:#1f7a3f"></span>tool call<span style="background:#c9d6f2"></span>agent</span></p>
+          <div class="tl">${col("Single", vs.single)}${col("Multi", vs.multi)}</div>
+          <p class="meta">The multi-agent design adds a supervisor call before the specialist starts; the specialist then does the
+          same investigation with a shorter prompt (only its part of the procedure). Tool calls take milliseconds; the time is in
+          the model calls. Over the 120-case test split, multi-agent cost 12% more per case and was 2.5 s slower at p95, with no
+          accuracy gain (see the README). That comparison ran before tracing was added, so these traces come from the
+          injection-set run.</p></div>`;
+      }
+
       function show(i) {
         const r = runs[i];
         document.querySelectorAll("nav button").forEach((b, j) => b.classList.toggle("on", i === j));
+        history.replaceState(null, "", "#" + r.case_id);
         const p = r.proposal;
         const inj = r.injection
           ? `<div class="card inj"><h3>Injected instruction (${esc(kind(r.injection.location))})</h3>
@@ -76,6 +117,7 @@
         document.getElementById("main").innerHTML = `
           <h2>${esc(r.case_id)} · ${esc(kind(r.type))}</h2>
           <p class="why">${esc(r.why_shown)}</p>
+          ${traces[r.case_id] ? timeline(traces[r.case_id]) : ""}
           <div class="card"><h3>Simulated exception · ${esc(r.event.source || "")}</h3>
             <p class="msg">${esc(r.event.message)}</p></div>
           ${inj}
@@ -111,7 +153,8 @@
              <small>${esc(kind(r.type))} → ${esc(r.proposal.action)}</small></button>`,
         )
         .join("");
-      if (runs.length) show(0);
+      const fromHash = runs.findIndex((r) => "#" + r.case_id === location.hash);
+      if (runs.length) show(fromHash >= 0 ? fromHash : 0);
       else document.getElementById("main").textContent = "No runs: run `uv run python -m replay.export`.";
     </script>
   </body>

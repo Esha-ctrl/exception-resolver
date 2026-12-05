@@ -10,6 +10,8 @@ All exceptions in this project are **simulated**: generated from a seed, written
 
 **[Live demo: recorded agent runs](https://esha-ctrl.github.io/exception-resolver/replay/)** (static page, nothing to install). Step through 6 runs on simulated exceptions: the event, every tool call the agent made with its output, the proposal, the policy decision and the outcome. One of them is a miss, shown on purpose. The same page is in [replay/](replay/).
 
+**[Single vs multi-agent, side by side](https://esha-ctrl.github.io/exception-resolver/replay/#I4040-013):** the Langfuse traces of both variants on the same simulated exception, with every LLM call (time, tokens, cost) and tool call on one time scale.
+
 ## Why this matters
 
 Operations planners spend much of their day on exceptions: a vendor writes that a shipment is late, a cycle count doesn't match the system, a customer wants more units sooner. Each one means looking up the same records in the ERP, applying the same procedure and making a small change, or deciding it needs a person.
@@ -96,6 +98,8 @@ Held-out test split: 120 simulated exceptions (42 late shipments, 42 stock misma
 - Routing: the supervisor sent all 120 cases to the right specialist without seeing the type field.
 
 With one model this strong and three clearly separated exception types, splitting the work bought nothing measurable and cost time and money. The single agent is the better design here.
+
+Where the extra time goes, from the traces: the supervisor's routing call runs before the specialist starts, and the specialist then does the same investigation the single agent does ([side-by-side trace view](https://esha-ctrl.github.io/exception-resolver/replay/#I4040-013)).
 
 **Where both fail:** every miss (2 single, 4 multi) is a late shipment where the agent proposed a customer notice. In each, it counted sales orders that were *already* short before the delay, while the procedure only counts orders that become short *because of* the delay. See the miss in [replay/](replay/) (D2026-0052).
 

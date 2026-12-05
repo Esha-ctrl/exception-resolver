@@ -1,6 +1,6 @@
 # Recipes use only commands that work in both sh and Windows cmd.
 .DEFAULT_GOAL := help
-.PHONY: help install up down reset seed simulate worker eval report check-readme judge replay api ui ui-install test test-unit lint fmt
+.PHONY: help install up down reset seed simulate worker eval report check-readme judge replay replay-traces api ui ui-install test test-unit lint fmt
 
 N ?= 10
 SEED ?= 1
@@ -49,6 +49,9 @@ judge:  ## Rationale-quality judge over an eval results file (make judge RESULTS
 
 replay:  ## Export the demo runs in replay/ as static JSON (no LLM calls); open replay/index.html
 	uv run python -m replay.export
+
+replay-traces:  ## Export the single vs multi Langfuse traces shown in replay/ (needs Langfuse keys)
+	uv run python -m replay.export_traces
 
 api:  ## Approval API on http://localhost:8000 (uses ERP_BACKEND, default odoo)
 	uv run uvicorn api.app:app --port 8000
