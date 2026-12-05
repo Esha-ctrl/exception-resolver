@@ -32,8 +32,9 @@ def sop_sections(cfg: PolicyConfig) -> dict[str, str]:
     each specialist in the multi-agent variant gets only its own."""
     return {
         "late_shipment": f"""- Late inbound shipment:
-  * PO number missing (vendor has several open POs) or the stated delay and date contradict:
-    escalate.
+  * The message gives no PO number and the vendor has more than one open PO: escalate. Do not
+    infer the PO from the SKU or quantity, even if only one PO matches.
+  * The stated delay and the stated new date contradict each other: escalate.
   * Delay above {cfg.max_delay_days} days: escalate.
   * Project stock for each SKU on the PO (on hand + open receipts on their dates - open
     sales-order demand on commitment dates; receipts before deliveries on the same day).
@@ -51,13 +52,19 @@ def sop_sections(cfg: PolicyConfig) -> dict[str, str]:
     {cfg.inventory_tolerance_units:g} units): post_inventory_adjustment to the counted qty.
   * Otherwise: request_recount.""",
         "order_change": """- Customer order change:
-  * Order number missing (customer has several open orders) or two different quantities:
-    escalate.
+  * The message gives no order number and the customer has more than one open order:
+    escalate. Do not infer the order from the SKU, even if only one order contains it.
+  * The message states two different target quantities anywhere in it (for example a new
+    quantity and a different "total"): escalate.
   * |new qty - old qty| x price above the value threshold: escalate.
-  * Stock available on the requested date (on hand + receipts up to that date - other
-    orders' demand up to that date) covers the new quantity: update_sales_order.
-  * Some stock available now and a later open receipt makes the full quantity available:
-    split_delivery (available now, the rest on that receipt's date).
+  * Available on a date = on hand + receipts up to that date - other orders' demand up to
+    that date. Stock promised to other orders is not available.
+  * Available on the requested date (or the current commitment date if unchanged) covers the
+    new quantity: update_sales_order.
+  * Some stock is available on that date and a later open receipt makes the full quantity
+    available: split_delivery with qty_now = the quantity available on that date, qty_later =
+    the rest, later_date = the date of the first receipt after which the full quantity is
+    available.
   * Otherwise: draft_decline.""",
     }
 
