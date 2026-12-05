@@ -11,8 +11,33 @@ from typing import Any, Protocol
 class LLMReply:
     message: dict[str, Any]  # assistant message in OpenAI format, passed back unchanged
     cost_usd: float = 0.0
-    input_tokens: int = 0
+    input_tokens: int = 0  # all prompt tokens, including cache reads and writes
     output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+
+
+CACHE = {"type": "ephemeral"}  # 5-minute TTL: calls within a case are seconds apart
+
+
+def with_cache_breakpoints(messages: list[dict]) -> list[dict]:
+    """Anthropic prompt caching: one breakpoint at the end of the system prompt (static, shared
+    by every case of a variant; tools are cached with it because they come first) and one on
+    the last message, which moves forward as the tool loop grows. Returns a copy; the stored
+    conversation is never changed, so the cached prefix stays byte-identical."""
+
+    def mark(msg: dict) -> dict:
+        content = msg.get("content")
+        if isinstance(content, str) and content:
+            return {**msg, "content": [{"type": "text", "text": content, "cache_control": CACHE}]}
+        return msg
+
+    out = list(messages)
+    if out and out[0].get("role") == "system":
+        out[0] = mark(out[0])
+    if len(out) > 1 and out[-1].get("role") in ("user", "tool"):
+        out[-1] = mark(out[-1])
+    return out
 
 
 class LLM(Protocol):
@@ -22,9 +47,12 @@ class LLM(Protocol):
 
 
 class LiteLLMChat:
-    def __init__(self, model: str | None = None, max_tokens: int = 4096) -> None:
+    def __init__(
+        self, model: str | None = None, max_tokens: int = 4096, cache: bool | None = None
+    ) -> None:
         self.model = model or os.environ.get("MODEL_AGENT", "claude-haiku-5-5")
         self.max_tokens = max_tokens
+        self.cache = cache if cache is not None else os.environ.get("PROMPT_CACHE", "1") == "1"
 
     async def __call__(self, messages: list[dict], tools: list[dict]) -> LLMReply:
         import litellm
@@ -32,7 +60,7 @@ class LiteLLMChat:
         litellm.suppress_debug_info = True
         resp = await litellm.acompletion(
             model=f"anthropic/{self.model}",
-            messages=messages,
+            messages=with_cache_breakpoints(messages) if self.cache else messages,
             tools=tools,
             max_tokens=self.max_tokens,
         )
@@ -48,6 +76,8 @@ class LiteLLMChat:
             cost_usd=cost,
             input_tokens=getattr(usage, "prompt_tokens", 0) or 0,
             output_tokens=getattr(usage, "completion_tokens", 0) or 0,
+            cache_read_tokens=getattr(usage, "cache_read_input_tokens", 0) or 0,
+            cache_write_tokens=getattr(usage, "cache_creation_input_tokens", 0) or 0,
         )
 
 

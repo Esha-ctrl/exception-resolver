@@ -135,6 +135,8 @@ async def run_case(case: dict, variant: str, llm: LLM) -> dict[str, Any]:
         cost_usd=result.cost_usd,
         input_tokens=result.input_tokens,
         output_tokens=result.output_tokens,
+        cache_read_tokens=result.cache_read_tokens,
+        cache_write_tokens=result.cache_write_tokens,
         latency_ms=result.latency_ms,
         trace=result.trace,
         error=None,
@@ -155,6 +157,8 @@ def _error_record(case: dict, exc: Exception) -> dict[str, Any]:
         "cost_usd": 0.0,
         "input_tokens": 0,
         "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
         "latency_ms": 0,
         "trace": [],
         "error": f"{type(exc).__name__}: {exc}"[:500],
@@ -227,6 +231,7 @@ def build_results(
     started: datetime,
     finished: datetime,
     git: dict,
+    prompt_cache: bool = False,
 ) -> dict[str, Any]:
     ev = evaluate_cases(records)
     return {
@@ -250,6 +255,11 @@ def build_results(
         "cost_eur": round(sum(r["cost_eur"] for r in records), 6),
         "cost_usd": round(sum(r["cost_usd"] for r in records), 6),
         "max_eval_cost_eur": budget.cap_eur,
+        "prompt_cache": prompt_cache,
+        "tokens": {
+            k: sum(r.get(k, 0) for r in records)
+            for k in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
+        },
         "usd_to_eur": rate,
         "started_at": started.isoformat(),
         "finished_at": finished.isoformat(),
@@ -309,6 +319,7 @@ def main(argv: list[str] | None = None) -> int:
         started=started,
         finished=datetime.now(UTC),
         git=git,
+        prompt_cache=LiteLLMChat(args.model).cache,
     )
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"{run_id}.json").write_text(
