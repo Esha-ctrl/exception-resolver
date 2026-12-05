@@ -30,7 +30,20 @@ def _odoo_adapter(spec: SeedSpec) -> ERPAdapter:
         pytest.skip(f"Odoo not reachable at {cfg.url} ({exc}); run `make up && make seed`")
     if not is_seeded(client, spec):
         pytest.skip("Odoo is running but not seeded; run `make seed`")
-    return OdooAdapter(client)
+    odoo = OdooAdapter(client)
+    fresh = InMemoryAdapter(spec)
+    for method in (
+        "list_purchase_orders",
+        "list_sales_orders",
+        "list_stock_levels",
+        "list_recount_requests",
+    ):
+        if getattr(odoo, method)() != getattr(fresh, method)():
+            pytest.skip(
+                "Odoo data has changed since seeding (e.g. by `make worker`); "
+                "run `make reset` to test against fresh seed data"
+            )
+    return odoo
 
 
 @pytest.fixture
