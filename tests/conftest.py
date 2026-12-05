@@ -33,6 +33,28 @@ def _odoo_adapter(spec: SeedSpec) -> ERPAdapter:
     return OdooAdapter(client)
 
 
+@pytest.fixture
+def db():
+    """A connection to the app DB inside a fresh, throwaway schema."""
+    import uuid
+
+    import psycopg
+
+    from appdb.store import connect, init_schema
+    from common.env import load_env
+
+    load_env()
+    schema = f"test_{uuid.uuid4().hex[:10]}"
+    try:
+        conn = connect(schema=schema)
+    except psycopg.OperationalError as exc:
+        pytest.skip(f"app DB not reachable ({str(exc).splitlines()[0]}); run `make up`")
+    init_schema(conn)
+    yield conn
+    conn.execute(f'DROP SCHEMA "{schema}" CASCADE')
+    conn.close()
+
+
 @pytest.fixture(scope="session")
 def memory_adapter(spec: SeedSpec) -> ERPAdapter:
     return InMemoryAdapter(spec)
