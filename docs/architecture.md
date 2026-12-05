@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Milestones 1-5.
+Status: Milestones 1-6 (practitioner testing not done; see user-testing.md).
 
 ```
 make simulate ──► simulator/ ──► exception_events + scenario_labels (app Postgres)
@@ -79,10 +79,11 @@ LLM spend is capped per run by `MAX_EVAL_COST_EUR`, and prompt caching is on by 
 | `simulator/` | Scenario generator and ground-truth labels (`docs/labelling.md`) |
 | `mcp_server/` | FastMCP server; tool scope per caller; write tools consume approval tokens |
 | `agents/` | Single-agent loop, multi-agent supervisor and specialists (LangGraph), shared SOP prompt, LiteLLM chat with prompt caching, scripted fake LLM for tests |
-| `evals/` | Dataset (frozen test split), runner with cost cap, metrics, report |
+| `evals/` | Dataset (frozen test split), runner with cost cap, metrics, report, injection set, rationale-quality judge, README number check |
 | `worker/` | Orchestrates one event end to end and writes the audit trail |
 | `api/` | FastAPI approval API and the ERP diff for a proposal |
 | `ui/` | Vite + React + TypeScript approval screen |
+| `replay/` | Six recorded runs as static JSON plus a viewer; tool outputs rebuilt without LLM calls |
 | `common/` | `ResolutionProposal` schema, `.env` loader, ERP backend selection, Langfuse tracing |
 
 ## Where safety lives (code, not prompts)

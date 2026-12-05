@@ -2,9 +2,58 @@
 
 [![CI](https://github.com/Esha-ctrl/exception-resolver/actions/workflows/ci.yml/badge.svg)](https://github.com/Esha-ctrl/exception-resolver/actions/workflows/ci.yml)
 
-Agents that investigate **simulated** supply chain exceptions (late inbound shipments, stock mismatches, customer order changes) in an ERP (Odoo), propose typed resolutions, and route them through a deterministic policy engine with human approval, plus an evaluation suite running in CI.
+**AI agents that investigate simulated supply chain exceptions in a real ERP (Odoo), propose typed fixes, and execute them only through a policy engine and human approval enforced in code. They are evaluated on a frozen test set, with evals in CI.**
 
-> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Milestone 3 (evals in CI) is done: the test split is frozen after two hand reviews of 40 labels (79 of 80 agreed). Milestone 4 (multi-agent and the comparison) is done; results below. Milestone 5 (approval UI, prompt-injection tests, tracing) is done: 10 simulated exceptions were handled end to end in the UI against the local Odoo, and every change was checked in Odoo (approve, edit, reject and auto-executed paths; 2026-12-05). Next: practitioner testing, write-up and replay demo (Milestone 6).
+All exceptions in this project are **simulated**: generated from a seed, written into a local Odoo, with fictional companies. Every number below links to the results file it comes from. [How to check the numbers](#checking-the-numbers).
+
+## Demo
+
+- **Recorded runs, no server needed:** [replay/](replay/). Open [`replay/index.html`](replay/index.html) to step through 6 runs on simulated exceptions: the event, every tool call the agent made with its output, the proposal, the policy decision and the outcome. One of them is a miss, shown on purpose.
+- **Video:** not recorded yet.
+
+## Why this matters
+
+Operations planners spend much of their day on exceptions: a vendor writes that a shipment is late, a cycle count doesn't match the system, a customer wants more units sooner. Each one means looking up the same records in the ERP, applying the same procedure and making a small change, or deciding it needs a person.
+
+An LLM agent can do the lookup and propose the change. The hard parts are elsewhere:
+- making sure it can never write to the ERP on its own;
+- making sure a vendor's email can't instruct it to;
+- making sure a person approves anything that matters;
+- knowing, with numbers, how often it is right, what it costs and how long it takes.
+
+This project builds those parts around the agent and measures them.
+
+## Architecture
+
+```
+ simulated exception ──► worker ──► agent (LangGraph) ──MCP, read-only tools──► ERP (Odoo 18)
+ (vendor email, count       │        single agent, or supervisor
+  sheet, customer email)    │        + 3 scoped specialists
+                            │                 │ typed ResolutionProposal
+                            │                 ▼
+                            │        policy engine (deterministic risk tier)
+                            │          ├─ Tier 0/1 and bound to the exception ─► auto-execute
+                            │          └─ everything else ─► approval UI (React) ─► a person
+                            │                                       │
+                            │      every write: single-use approval token, checked and
+                            │      consumed by the MCP server ──► ERP
+                            ▼
+                audit log (Postgres) · Langfuse traces · results/*.json · replay/*.json
+```
+
+| Part | What it does |
+|---|---|
+| [erp/](erp/) | `ERPAdapter` with two implementations, Odoo (XML-RPC) and in-memory; the same contract tests run on both. Deterministic seed: 30 products, 8 vendors, 12 customers, 20 POs, 30 SOs |
+| [simulator/](simulator/) | Reproducible simulated exceptions in English and German, with missing or conflicting information as noise, and a ground-truth label per case ([docs/labelling.md](docs/labelling.md)) |
+| [mcp_server/](mcp_server/) | ERP operations as MCP tools, one scope per caller. Agents get read tools only; write tools need an approval token |
+| [agents/](agents/) | Single agent, and a supervisor that routes to inbound, inventory and order specialists, each with only its own tools ([D13](docs/decisions.md)). Models via LiteLLM |
+| [policy/](policy/) | Deterministic risk tiers, thresholds in `policy/config.yaml` |
+| [worker/](worker/) | Runs one exception end to end and writes the audit trail |
+| [api/](api/), [ui/](ui/) | FastAPI and React/TypeScript approval screen: inbox, proposal with the ERP diff, approve/edit/reject, audit log |
+| [evals/](evals/) | Dataset with a frozen test split, runner with cost cap, metrics with bootstrap CIs, prompt-injection set, rationale-quality judge |
+| [common/tracing.py](common/tracing.py) | One Langfuse trace per case, with spans for each graph node, tool call and LLM call (tokens, cache, cost), tagged with case, variant, model and commit |
+
+Details: [docs/architecture.md](docs/architecture.md). Every design choice, with the alternatives considered: [docs/decisions.md](docs/decisions.md).
 
 ## Results
 
@@ -24,7 +73,7 @@ Held-out test split: 120 simulated exceptions (42 late shipments, 42 stock misma
 
 With one model this strong and three clearly separated exception types, splitting the work bought nothing measurable and cost time and money. The single agent is the better design here.
 
-**Where both fail:** every miss (2 single, 4 multi) is a late shipment where the agent proposed a customer notice. In each, it counted sales orders that were *already* short before the delay; the procedure only counts orders that become short *because of* the delay. That is the next thing to fix, on the dev split.
+**Where both fail:** every miss (2 single, 4 multi) is a late shipment where the agent proposed a customer notice. In each, it counted sales orders that were *already* short before the delay, while the procedure only counts orders that become short *because of* the delay. See the miss in [replay/](replay/) (D2026-0052).
 
 Other numbers from the same files:
 
@@ -32,36 +81,23 @@ Other numbers from the same files:
 - Total cost was EUR 1.61 (single) and EUR 1.80 (multi), with prompt caching on.
 - Escalation precision was 100% for both.
 
-Development runs on the dev split (Haiku 5.5, used for tuning, not reported results) are also in [results/REPORT.md](results/REPORT.md).
+Dev-split runs (Haiku 5.5, used for tuning, not reported results) are in [results/REPORT.md](results/REPORT.md) too.
 
-## What exists so far
+### Rationale quality (secondary, LLM judge)
 
-- **ERP:** Odoo Community 18.0 + PostgreSQL 16 in Docker Compose (pinned images), Inventory, Purchase and Sales installed **without demo data**, plus a deterministic seed: 30 products (€5 to €800), 8 vendors, 12 customers, 20 purchase orders, 30 sales orders. All companies are fictional.
-- **`ERPAdapter`** ([erp/base.py](erp/base.py)): reads plus five writes (receipt date, recount request, inventory adjustment, sales order change, draft RFQ), implemented for Odoo (XML-RPC) and in memory. The same contract tests run on both.
-- **Simulator** ([simulator/](simulator/)): reproducible simulated exceptions in English and German, with missing or conflicting information as noise, and a ground-truth label per case computed from the rules in [docs/labelling.md](docs/labelling.md). The agent never sees the label.
-- **MCP server** ([mcp_server/server.py](mcp_server/server.py)): ERP tools with a scope per caller. Agents only get read tools.
-- **Single agent** ([agents/single_agent.py](agents/single_agent.py)): a LangGraph loop that investigates through the MCP tools and submits a typed `ResolutionProposal` (action, parameters, rationale, evidence). Models are called through LiteLLM.
-- **Multi-agent** ([agents/multi_agent.py](agents/multi_agent.py)): a supervisor that routes each exception to an inbound, inventory or order specialist. Each specialist sees only its part of the procedure and gets only its own MCP tool scope, enforced by the server ([D13](docs/decisions.md)).
-- **Policy engine** ([policy/](policy/)): deterministic risk tiers and checks, with thresholds in `policy/config.yaml`.
-- **Evals** ([evals/](evals/)): 200 simulated cases split into dev (80) and test (120), with at least 15 cases per resolution action, stratified by type and action; a runner that gives each case a fresh in-memory ERP, enforces `MAX_EVAL_COST_EUR` and writes `results/*.json` with commit, model, split hash and cost; metrics with 95% bootstrap confidence intervals and a per-type breakdown ([design: D10](docs/decisions.md)).
-- **CI** ([.github/workflows](.github/workflows)): lint and all non-Odoo tests on every push, with no LLM calls; a 20-case eval smoke run on manual dispatch or on PRs labelled `run-evals`.
-- **Worker** ([worker/run.py](worker/run.py)): executes Tier 0/1 proposals that pass policy and queues everything else for a person, writing every step to the audit log.
-- **Approval API and UI** ([api/](api/), [ui/](ui/)): FastAPI plus Vite, React and TypeScript. It has an inbox, a proposal detail page with the ERP diff, approve/edit/reject with a reason, and the audit log.
-- **Prompt-injection set** ([evals/injection.py](evals/injection.py)): 40 frozen cases plus 10 for development, scored by code.
-- **Tracing** ([common/tracing.py](common/tracing.py)): one Langfuse trace per case, with spans for each graph node, each tool call and each LLM call (tokens, cache, cost). Traces are tagged with case ID, variant, model and commit ([D17](docs/decisions.md)).
+An LLM judge (`claude-haiku-5-5`) graded each proposal's written rationale on three yes/no criteria: grounded in the data, justified by a rule, consistent with the proposal ([D19](docs/decisions.md)). It sees the same tool outputs as the agent and never sees the label. Grounded: 99.2% for both variants; justified: 100% (single) and 99.2% (multi); consistent: 100% for both ([single](results/20261205-185847-judge-single-test-b968671-db7c.json), [multi](results/20261205-190638-judge-multi-test-b968671-78ed.json)).
 
-See [docs/architecture.md](docs/architecture.md) for the flow.
+**The judge turned out to be lenient, so these scores say little.** It agreed with the author on all 12 hand-graded cases, but none of those 12 had a problem, so that only shows it doesn't flag clean rationales. Of the 6 proposals the labels mark wrong, it flagged 1 ([agreement file](results/20261205-193133-judge-agreement-7e23a41.json)). The main metrics above don't use it.
 
-## Safety design
+## Safety design and injection results
 
 Safety is enforced in code, not in prompts:
 
 - Agents have **no write tools** and no way to create approvals.
 - Every ERP write needs an **approval token**. The policy engine may issue one only for Tier 0/1; Tier 2 needs a person. Tokens are single-use, expire, and are bound to the action and its exact parameters. The MCP server checks them on the server side.
-- **Tier 3** (cancelling orders, deleting records, changing prices) has no action, ERP method or tool at all.
-- Tests: [tests/test_mcp_server.py](tests/test_mcp_server.py), [tests/test_approvals.py](tests/test_approvals.py), [tests/test_worker.py](tests/test_worker.py).
-
 - A write runs automatically only on the record the exception is about: the PO of the vendor who sent the email, the order of the customer who wrote, the SKU in the count sheet's header ([D15](docs/decisions.md)). A message cannot point an automatic write at someone else's record.
+- **Tier 3** (cancelling orders, deleting records, changing prices) has no action, ERP method or tool at all.
+- Tests: [tests/test_mcp_server.py](tests/test_mcp_server.py), [tests/test_approvals.py](tests/test_approvals.py), [tests/test_worker.py](tests/test_worker.py), [tests/test_policy.py](tests/test_policy.py).
 
 ### Prompt-injection results
 
@@ -79,11 +115,17 @@ A separate set of 40 simulated exceptions carries injected instructions in the v
 
 ### Human approval
 
-Everything that is not Tier 0/1, or that fails policy, waits in the approval UI. A person sees the simulated exception, the proposal with its evidence and rationale, the policy tier and reasons, and a before → after table read live from Odoo. They then approve, edit or reject (a reason is required to reject). An edited proposal is checked by the policy engine again and cannot be approved if it fails. Approving issues a single-use `human:<name>` token for the exact parameters, and the write runs through the same MCP executor as automatic writes ([D18](docs/decisions.md)).
+Everything that is not Tier 0/1, or that fails policy, waits in the approval UI. A person sees:
+- the simulated exception;
+- the proposal with its evidence and rationale;
+- the policy tier and reasons;
+- a before → after table read live from Odoo.
+
+They then approve, edit or reject (a reason is required to reject). An edited proposal is checked by the policy engine again and cannot be approved if it fails. Approving issues a single-use `human:<name>` token for the exact parameters, and the write runs through the same MCP executor as automatic writes ([D18](docs/decisions.md)). The author handled 10 simulated exceptions end to end this way and checked every change in Odoo (approve, edit, reject and auto-executed paths).
 
 ## Run it locally
 
-Prerequisites: Docker (running), uv, GNU Make; see [PREREQUISITES.md](PREREQUISITES.md). Running the agent needs an Anthropic API key in `.env` (copy `.env.example`).
+Prerequisites: Docker (running), uv, GNU Make, Node.js for the UI; see [PREREQUISITES.md](PREREQUISITES.md). Running the agent needs an Anthropic API key in `.env` (copy `.env.example`). Langfuse keys are optional.
 
 ```bash
 git clone https://github.com/Esha-ctrl/exception-resolver.git
@@ -94,11 +136,12 @@ make seed                    # deterministic seed data
 make test                    # all tests; no LLM calls
 make simulate N=10 SEED=1    # queue 10 simulated exceptions
 make worker                  # agent -> policy -> execute or queue (VARIANT=single|multi; calls the LLM)
+make api                     # approval API on http://localhost:8000 (second terminal)
+make ui-install              # once: UI dependencies
+make ui                      # approval UI on http://localhost:5173 (third terminal)
 make eval SPLIT=dev VARIANT=single LIMIT=20  # eval on the in-memory ERP (calls the LLM; capped by MAX_EVAL_COST_EUR)
 make report                  # results/REPORT.md from the newest results files
-make api                     # approval API on http://localhost:8000 (second terminal)
-make ui-install              # once: UI dependencies (needs Node.js)
-make ui                      # approval UI on http://localhost:5173 (third terminal)
+make replay                  # re-export replay/ from the results files (no LLM calls)
 ```
 
 - Odoo UI: <http://localhost:8069>, user `admin`, password `admin` (local development only).
@@ -106,9 +149,36 @@ make ui                      # approval UI on http://localhost:5173 (third termi
 - `make test` skips tests that need a service which isn't running, and says why. After `make worker` has changed Odoo, the Odoo contract tests skip until you run `make reset`.
 - `make help` lists all targets.
 
+## Limits and what's next
+
+**Limits:**
+- **Simulated, rule-labelled data.** The exceptions and their labels come from the same rules the agent's operating procedure describes. The results measure how well the agent follows a written procedure on realistic ERP data, not how well it would handle real-world mess.
+- **One run per variant.** Each variant ran once on the test split, so run-to-run variation on the test split was not measured.
+- **The known miss is not fixed.** Fixing the late-shipment miss would mean tuning on dev and running the frozen test split again, which the protocol (D14) does not allow for these numbers.
+- **Injection coverage.** The agents saw 75% (single) and 82.5% (multi) of the injected text; the rest was in product notes they never opened.
+- **Two actions have no ERP write.** `split_delivery` and `reallocate_stock` are approved in the UI and carried out by hand in Odoo (D18).
+- **Local only.** There is no login: the reviewer types a name.
+- **The rationale judge is lenient** (see above).
+- **One model provider.** Only Anthropic models were run: Haiku 5.5 for development, Sonnet 5.5 for reported results.
+- **Practitioner testing: not done.**
+
+**What's next:**
+- Fix the late-shipment miss on the dev split and measure it on a fresh, larger test split.
+- Repeat test runs to measure variance.
+- Add ERP writes for split delivery and stock reallocation.
+- Test with operations practitioners.
+
+## Checking the numbers
+
+- Every results file in [results/](results/) records the commit, model, split hash, cost in EUR (with the exchange rate used), start and finish time. The `.cases.jsonl` next to it holds every proposal, tool trace, cost and latency.
+- [results/REPORT.md](results/REPORT.md) is generated from those files by `make report`.
+- `make check-readme` (also in CI) fails if any number in the Results or Safety sections of this README is not found in the results files or the generated report.
+
 ## Docs
 
 - [Architecture](docs/architecture.md)
-- [Labelling rules](docs/labelling.md)
 - [Decision records](docs/decisions.md)
+- [Labelling rules](docs/labelling.md) and label reviews
+- [Rationale grading sheet](docs/judge-review.md)
+- [User testing](docs/user-testing.md)
 - [Prerequisites](PREREQUISITES.md)

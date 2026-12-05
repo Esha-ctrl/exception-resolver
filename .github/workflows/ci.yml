@@ -32,6 +32,8 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
+      - name: Every README number comes from results/
+        run: uv run python -m evals.check_readme
       - name: Unit, policy, MCP and approval tests (no Odoo, no LLM calls)
         run: uv run pytest -q -rs -m "not odoo"
 
