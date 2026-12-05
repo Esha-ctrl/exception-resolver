@@ -1,12 +1,16 @@
 # Exception Resolver
 
+[![CI](https://github.com/Esha-ctrl/exception-resolver/actions/workflows/ci.yml/badge.svg)](https://github.com/Esha-ctrl/exception-resolver/actions/workflows/ci.yml)
+
 Agents that investigate **simulated** supply chain exceptions (late inbound shipments, stock mismatches, customer order changes) in an ERP (Odoo), propose typed resolutions, and route them through a deterministic policy engine with human approval, plus an evaluation suite running in CI.
 
-> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Evals start in Milestone 3.
+> **Status:** in progress. Milestones 1 (ERP, seed, adapters) and 2 (simulator, single agent end to end, policy, approvals, audit) are done. Milestone 3 (evals in CI) is in progress: dataset, runner, metrics, report and CI exist; the test split is not frozen yet (waiting for the hand review of 40 labels).
 
 ## Results
 
-Not measured yet. Every number here will link to a file in `results/` produced by the eval runner (Milestone 3 onwards).
+Test-split results: not measured yet. Reported numbers will come only from the held-out test split (Milestone 4), each linked to a file in `results/`.
+
+Development runs on the dev split are in [results/REPORT.md](results/REPORT.md). They are used to build and tune the agent, so they are not reported results.
 
 ## What exists so far
 
@@ -16,6 +20,8 @@ Not measured yet. Every number here will link to a file in `results/` produced b
 - **MCP server** ([mcp_server/server.py](mcp_server/server.py)): ERP tools with a scope per caller. Agents only get read tools.
 - **Single agent** ([agents/single_agent.py](agents/single_agent.py)): a LangGraph loop that investigates through the MCP tools and submits a typed `ResolutionProposal` (action, parameters, rationale, evidence). Models are called through LiteLLM.
 - **Policy engine** ([policy/](policy/)): deterministic risk tiers and checks, with thresholds in `policy/config.yaml`.
+- **Evals** ([evals/](evals/)): 200 simulated cases split into dev (80) and test (120), stratified by type and escalation; a runner that gives each case a fresh in-memory ERP, enforces `MAX_EVAL_COST_EUR` and writes `results/*.json` with commit, model, split hash and cost; metrics with 95% bootstrap confidence intervals and a per-type breakdown ([design: D10](docs/decisions.md)).
+- **CI** ([.github/workflows](.github/workflows)): lint and all non-Odoo tests on every push, with no LLM calls; a 20-case eval smoke run on manual dispatch or on PRs labelled `run-evals`.
 - **Worker** ([worker/run.py](worker/run.py)): executes Tier 0/1 proposals that pass policy and queues everything else for a person, writing every step to the audit log.
 
 See [docs/architecture.md](docs/architecture.md) for the flow.
@@ -44,6 +50,8 @@ make seed                    # deterministic seed data
 make test                    # all tests; no LLM calls
 make simulate N=10 SEED=1    # queue 10 simulated exceptions
 make worker                  # agent -> policy -> execute or queue (calls the LLM; costs a few cents)
+make eval SPLIT=dev LIMIT=20  # eval run on the in-memory ERP (calls the LLM; capped by MAX_EVAL_COST_EUR)
+make report                  # results/REPORT.md from the newest results files
 ```
 
 - Odoo UI: <http://localhost:8069>, user `admin`, password `admin` (local development only).
