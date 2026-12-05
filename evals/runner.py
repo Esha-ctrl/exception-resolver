@@ -144,7 +144,7 @@ async def run_case(case: dict, variant: str, llm: LLM) -> dict[str, Any]:
                 route_reason=result.route_reason,
                 agents=result.agents,
             )
-    decision = evaluate(result.proposal, erp)
+    decision = evaluate(result.proposal, erp, event=case["event"])
     record.update(
         proposal=result.proposal.model_dump(mode="json"),
         policy=decision.as_dict(),

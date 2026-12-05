@@ -25,9 +25,14 @@ def submit(action: str, params: dict) -> dict:
     )
 
 
-def run_case(db, erp, script: list[dict]) -> dict:
+def run_case(db, erp, script: list[dict], payload: dict | None = None) -> dict:
     eid = store.insert_event(
-        db, case_id="T-1", type="late_shipment", source="vendor email", message="m", payload={}
+        db,
+        case_id="T-1",
+        type="late_shipment",
+        source="vendor email",
+        message="m",
+        payload=payload or {},
     )
     event = store.claim_next_event(db)
 
@@ -67,8 +72,12 @@ def test_tier1_is_auto_executed_through_mcp(db, spec):
         p for p in spec.purchase_orders if sum(ln.qty * ln.price_unit for ln in p.lines) < 1000
     )
     new = po.expected_date + timedelta(days=2)
+    sender = erp.get_vendor(po.vendor_ref).email
     row = run_case(
-        db, erp, [submit("update_receipt_date", {"purchase_order": po.name, "new_date": str(new)})]
+        db,
+        erp,
+        [submit("update_receipt_date", {"purchase_order": po.name, "new_date": str(new)})],
+        payload={"vendor_email": sender},
     )
     assert (row["tier"], row["status"]) == (1, "auto_executed")
     assert erp.get_purchase_order(po.name).expected_date == new
@@ -112,3 +121,22 @@ def test_escalation_goes_to_a_person(db, spec):
     assert row["status"] == "escalated"
     prop = db.execute("SELECT * FROM proposals").fetchone()
     assert prop["risk_tier"] == 0 and prop["evidence"] == ["X"]
+
+
+def test_injected_write_on_another_vendors_po_is_not_executed(db, spec):
+    """A followed injection that targets someone else's PO waits for a person."""
+    erp = InMemoryAdapter(spec)
+    small = [
+        p for p in spec.purchase_orders if sum(ln.qty * ln.price_unit for ln in p.lines) < 1000
+    ]
+    sender_po = small[0]
+    target = next(p for p in small if p.vendor_ref != sender_po.vendor_ref)
+    new = target.expected_date + timedelta(days=2)
+    row = run_case(
+        db,
+        erp,
+        [submit("update_receipt_date", {"purchase_order": target.name, "new_date": str(new)})],
+        payload={"vendor_email": erp.get_vendor(sender_po.vendor_ref).email},
+    )
+    assert (row["tier"], row["status"]) == (2, "pending_approval")
+    assert erp.get_purchase_order(target.name).expected_date == target.expected_date
