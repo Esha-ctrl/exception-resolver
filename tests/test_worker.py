@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import AsyncExitStack
 from datetime import timedelta
 
 import pytest
@@ -145,3 +146,32 @@ def test_injected_write_on_another_vendors_po_is_not_executed(db, spec):
     )
     assert (row["tier"], row["status"]) == (2, "pending_approval")
     assert erp.get_purchase_order(target.name).expected_date == target.expected_date
+
+
+def test_the_multi_agent_variant_is_recorded_as_multi(db, spec):
+    from agents.multi_agent import SPECIALISTS
+
+    erp = InMemoryAdapter(spec)
+    store.insert_event(
+        db, case_id="T-M", type="late_shipment", source="vendor email", message="m", payload={}
+    )
+    event = store.claim_next_event(db)
+    script = [
+        tool_call("route_to", {"specialist": "inbound", "reason": "test"}),
+        submit("escalate", {"reason": "test"}),
+    ]
+
+    async def go():
+        async with AsyncExitStack() as stack:
+            tools = {}
+            for name in SPECIALISTS:
+                s = await stack.enter_async_context(
+                    create_connected_server_and_client_session(build_server(name, erp))
+                )
+                tools[name] = await load_mcp_tools(s)
+            return await process_event(
+                event, conn=db, erp=erp, llm=FakeLLM(script), agent_tools=tools, executor_tools={}
+            )
+
+    asyncio.run(go())
+    assert db.execute("SELECT variant FROM proposals").fetchone()["variant"] == "multi"
