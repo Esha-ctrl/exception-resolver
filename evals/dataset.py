@@ -106,7 +106,7 @@ def build(force: bool = False) -> None:
         "test": {"n": len(test), "sha256": split_hash("test")},
         "test_frozen": False,
     }
-    SPLITS_FILE.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    SPLITS_FILE.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
     for name, rows in (("dev", dev), ("test", test)):
         types = {t: sum(r["type"] == t for r in rows) for t in TYPE_COUNTS}
         esc = sum(r["label"]["escalate"] for r in rows) / len(rows)
@@ -175,7 +175,7 @@ def write_review_sheet(path: Path) -> None:
             "- Comment:",
             "",
         ]
-    path.write_text("\n".join(out), encoding="utf-8")
+    path.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {path} ({REVIEW_SIZE} cases)")
 
 
