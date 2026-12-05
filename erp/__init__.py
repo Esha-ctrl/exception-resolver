@@ -1,3 +1,3 @@
-from erp.base import ERPAdapter, NotFoundError
+from erp.base import ERPAdapter, InvalidRequestError, NotFoundError
 
-__all__ = ["ERPAdapter", "NotFoundError"]
+__all__ = ["ERPAdapter", "InvalidRequestError", "NotFoundError"]

@@ -8,13 +8,13 @@ help:  ## List targets
 install:  ## Install Python dependencies (uv)
 	uv sync
 
-up:  ## Start Odoo + Postgres (first run also creates the db and installs modules)
+up:  ## Start Odoo, its Postgres and the app Postgres (first run installs Odoo modules)
 	docker compose up -d --wait
 
 down:  ## Stop containers (data is kept)
 	docker compose down
 
-reset:  ## Wipe Odoo data, start fresh and reseed
+reset:  ## Wipe ALL data (Odoo + app DB), start fresh and reseed
 	docker compose down -v
 	docker compose up -d --wait
 	uv run python -m erp.seed_odoo

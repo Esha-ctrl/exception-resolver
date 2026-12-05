@@ -84,6 +84,11 @@ class Receipt(_Record):
     lines: tuple[ReceiptLine, ...]
 
 
+class RecountRequest(_Record):
+    sku: str
+    reason: str
+
+
 class StockLevel(_Record):
     sku: str
     on_hand: float

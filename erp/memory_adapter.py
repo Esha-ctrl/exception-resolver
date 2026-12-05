@@ -6,7 +6,9 @@ the contract tests in tests/test_erp_contract.py check that both adapters agree.
 
 from __future__ import annotations
 
-from erp.base import ERPAdapter, NotFoundError
+from datetime import date
+
+from erp.base import ERPAdapter, InvalidRequestError, NotFoundError
 from erp.models import (
     Customer,
     Product,
@@ -14,6 +16,7 @@ from erp.models import (
     PurchaseOrderLine,
     Receipt,
     ReceiptLine,
+    RecountRequest,
     SalesOrder,
     SalesOrderLine,
     StockLevel,
@@ -89,6 +92,7 @@ class InMemoryAdapter(ERPAdapter):
             )
             for so in spec.sales_orders
         }
+        self._recounts: list[RecountRequest] = []
 
     # ---- master data ----------------------------------------------------------------------
 
@@ -183,6 +187,92 @@ class InMemoryAdapter(ERPAdapter):
 
     def list_stock_levels(self) -> list[StockLevel]:
         return [self.get_stock_level(sku) for sku in sorted(self._products)]
+
+    def list_recount_requests(self) -> list[RecountRequest]:
+        return sorted(self._recounts, key=lambda r: (r.sku, r.reason))
+
+    # ---- writes ---------------------------------------------------------------------------
+
+    def update_receipt_date(self, purchase_order: str, new_date: date) -> PurchaseOrder:
+        po = self.get_purchase_order(purchase_order)
+        if not _po_is_open(po):
+            raise InvalidRequestError(f"purchase order {purchase_order!r} is not open")
+        po = po.model_copy(update={"expected_date": new_date})
+        self._purchase_orders[po.name] = po
+        for name, r in self._receipts.items():
+            if r.purchase_order == po.name and r.state in _OPEN_RECEIPT_STATES:
+                self._receipts[name] = r.model_copy(update={"scheduled_date": new_date})
+        return po
+
+    def request_recount(self, sku: str, reason: str) -> RecountRequest:
+        self.get_product(sku)
+        req = RecountRequest(sku=sku, reason=reason)
+        self._recounts.append(req)
+        return req
+
+    def post_inventory_adjustment(self, sku: str, counted_qty: float) -> StockLevel:
+        self.get_product(sku)
+        if counted_qty < 0:
+            raise InvalidRequestError("counted quantity cannot be negative")
+        self._on_hand[sku] = float(counted_qty)
+        return self.get_stock_level(sku)
+
+    def update_sales_order(
+        self,
+        name: str,
+        *,
+        sku: str | None = None,
+        qty: float | None = None,
+        commitment_date: date | None = None,
+    ) -> SalesOrder:
+        so = self.get_sales_order(name)
+        if not _so_is_open(so):
+            raise InvalidRequestError(f"sales order {name!r} is not open")
+        if qty is None and commitment_date is None:
+            raise InvalidRequestError("nothing to change")
+        lines = so.lines
+        if qty is not None:
+            if sku is None:
+                raise InvalidRequestError("sku is required to change a quantity")
+            line = next((ln for ln in so.lines if ln.sku == sku), None)
+            if line is None:
+                raise InvalidRequestError(f"sales order {name!r} has no line for {sku!r}")
+            if qty <= 0 or qty < line.qty_delivered:
+                raise InvalidRequestError("quantity must be positive and not below delivered")
+            lines = tuple(
+                ln.model_copy(update={"qty": float(qty)}) if ln.sku == sku else ln
+                for ln in so.lines
+            )
+        so = so.model_copy(
+            update={"lines": lines, "commitment_date": commitment_date or so.commitment_date}
+        )
+        self._sales_orders[name] = so
+        return so
+
+    def create_rfq(
+        self, vendor_ref: str, sku: str, qty: float, expected_date: date
+    ) -> PurchaseOrder:
+        self.get_vendor(vendor_ref)
+        product = self.get_product(sku)
+        supplier = next((s for s in product.suppliers if s.vendor_ref == vendor_ref), None)
+        if supplier is None:
+            raise InvalidRequestError(f"vendor {vendor_ref!r} does not supply {sku!r}")
+        if qty <= 0:
+            raise InvalidRequestError("quantity must be positive")
+        n = sum(1 for k in self._purchase_orders if k.startswith("RFQ")) + 1
+        rfq = PurchaseOrder(
+            name=f"RFQ{n:04d}",
+            vendor_ref=vendor_ref,
+            state="draft",
+            expected_date=expected_date,
+            lines=(
+                PurchaseOrderLine(
+                    sku=sku, qty=float(qty), qty_received=0.0, price_unit=supplier.price
+                ),
+            ),
+        )
+        self._purchase_orders[rfq.name] = rfq
+        return rfq
 
 
 def _get(store: dict, key: str, kind: str):
