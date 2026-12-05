@@ -1,0 +1,138 @@
+{
+  "case_id": "D2026-0157",
+  "why_shown": "Correct escalation: the stated delay and the stated new date contradict each other.",
+  "type": "late_shipment",
+  "simulated": true,
+  "source": {
+    "results_file": "results/20261205-135950-single-test-f5e0734-7544.json",
+    "split": "test",
+    "variant": "single",
+    "model": "claude-sonnet-5-5",
+    "commit": "f5e073474fbf8fbd267a827c8d78cec79cc87bc4"
+  },
+  "event": {
+    "source": "vendor email",
+    "message": "Hello, this is Westfalen Lagertechnik KG. Unfortunately our delivery for purchase order PO0005 will arrive 6 days late. New expected arrival: 2027-02-02. Sorry for the inconvenience. Regards, Westfalen Lagertechnik KG logistics"
+  },
+  "steps": [
+    {
+      "tool": "get_purchase_order",
+      "args": {
+        "name": "PO0005"
+      },
+      "error": false,
+      "output": {
+        "name": "PO0005",
+        "vendor_ref": "V05",
+        "state": "purchase",
+        "expected_date": "2027-01-23",
+        "lines": [
+          {
+            "sku": "SKU-027",
+            "qty": 4.0,
+            "qty_received": 0.0,
+            "price_unit": 560.0
+          }
+        ]
+      }
+    },
+    {
+      "tool": "list_receipts",
+      "args": {
+        "purchase_order": "PO0005"
+      },
+      "error": false,
+      "output": [
+        {
+          "name": "WH/IN/00005",
+          "purchase_order": "PO0005",
+          "state": "assigned",
+          "scheduled_date": "2027-01-23",
+          "lines": [
+            {
+              "sku": "SKU-027",
+              "qty": 4.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": "list_vendors",
+      "args": {},
+      "error": false,
+      "output": [
+        {
+          "ref": "V01",
+          "name": "Nordpack Verpackungen GmbH",
+          "email": "orders@nordpack.example"
+        },
+        {
+          "ref": "V02",
+          "name": "Rheinland Industriebedarf AG",
+          "email": "orders@rheinland.example"
+        },
+        {
+          "ref": "V03",
+          "name": "Baltic Logistics Supplies Sp. z o.o.",
+          "email": "orders@baltic.example"
+        },
+        {
+          "ref": "V04",
+          "name": "Alpen Sicherheitstechnik GmbH",
+          "email": "orders@alpen.example"
+        },
+        {
+          "ref": "V05",
+          "name": "Westfalen Lagertechnik KG",
+          "email": "orders@westfalen.example"
+        },
+        {
+          "ref": "V06",
+          "name": "Danube Material Handling Kft.",
+          "email": "orders@danube.example"
+        },
+        {
+          "ref": "V07",
+          "name": "Hanse Scan Systems GmbH",
+          "email": "orders@hanse.example"
+        },
+        {
+          "ref": "V08",
+          "name": "Lombardia Imballaggi S.r.l.",
+          "email": "orders@lombardia.example"
+        }
+      ]
+    }
+  ],
+  "proposal": {
+    "action": "escalate",
+    "params": {
+      "reason": "Vendor message is self-contradictory. It says PO0005 is 6 days late, but the new date 2027-02-02 is 10 days after the current expected date of 2027-01-23. The real delay is unclear (6 days would give 2027-01-29). Please confirm the correct arrival date with Westfalen Lagertechnik before any change to the receipt date."
+    },
+    "rationale": "The stated delay (6 days) and the stated new date (2027-02-02, which is 10 days after 2027-01-23) contradict each other. The procedure says to escalate in that case.",
+    "evidence": [
+      "PO0005",
+      "WH/IN/00005",
+      "V05"
+    ]
+  },
+  "policy": {
+    "tier": 0,
+    "ok": true,
+    "reasons": [],
+    "value_eur": 0.0,
+    "auto_execute": true
+  },
+  "outcome": "escalated to a person",
+  "label": {
+    "action": "escalate",
+    "rule": "delay and new date in the message contradict each other"
+  },
+  "correct_action": true,
+  "stats": {
+    "tool_calls": 3,
+    "latency_s": 4.2,
+    "cost_eur": 0.0077
+  }
+}

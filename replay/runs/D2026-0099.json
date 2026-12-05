@@ -1,0 +1,812 @@
+{
+  "case_id": "D2026-0099",
+  "why_shown": "Late shipment resolved without a person: a Tier 1 receipt-date change on the sender's own PO, executed automatically under the policy.",
+  "type": "late_shipment",
+  "simulated": true,
+  "source": {
+    "results_file": "results/20261205-135950-single-test-f5e0734-7544.json",
+    "split": "test",
+    "variant": "single",
+    "model": "claude-sonnet-5-5",
+    "commit": "f5e073474fbf8fbd267a827c8d78cec79cc87bc4"
+  },
+  "event": {
+    "source": "vendor email",
+    "message": "Guten Tag, hier ist Nordpack Verpackungen GmbH. Leider verzögert sich unsere Lieferung zur Bestellung PO0009 um 2 Tage. Neuer voraussichtlicher Liefertermin: 09.01.2027. Wir bitten um Entschuldigung. Mit freundlichen Grüßen, Nordpack Verpackungen GmbH"
+  },
+  "steps": [
+    {
+      "tool": "get_purchase_order",
+      "args": {
+        "name": "PO0009"
+      },
+      "error": false,
+      "output": {
+        "name": "PO0009",
+        "vendor_ref": "V01",
+        "state": "purchase",
+        "expected_date": "2027-01-07",
+        "lines": [
+          {
+            "sku": "SKU-001",
+            "qty": 62.0,
+            "qty_received": 0.0,
+            "price_unit": 18.0
+          },
+          {
+            "sku": "SKU-002",
+            "qty": 60.0,
+            "qty_received": 0.0,
+            "price_unit": 42.0
+          },
+          {
+            "sku": "SKU-003",
+            "qty": 85.0,
+            "qty_received": 0.0,
+            "price_unit": 5.0
+          }
+        ]
+      }
+    },
+    {
+      "tool": "list_receipts",
+      "args": {
+        "purchase_order": "PO0009"
+      },
+      "error": false,
+      "output": [
+        {
+          "name": "WH/IN/00009",
+          "purchase_order": "PO0009",
+          "state": "assigned",
+          "scheduled_date": "2027-01-07",
+          "lines": [
+            {
+              "sku": "SKU-001",
+              "qty": 62.0
+            },
+            {
+              "sku": "SKU-002",
+              "qty": 60.0
+            },
+            {
+              "sku": "SKU-003",
+              "qty": 85.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": "get_vendor",
+      "args": {
+        "ref": "V01"
+      },
+      "error": false,
+      "output": {
+        "ref": "V01",
+        "name": "Nordpack Verpackungen GmbH",
+        "email": "orders@nordpack.example"
+      }
+    },
+    {
+      "tool": "list_purchase_orders",
+      "args": {
+        "vendor_ref": "V01"
+      },
+      "error": false,
+      "output": [
+        {
+          "name": "PO0001",
+          "vendor_ref": "V01",
+          "state": "purchase",
+          "expected_date": "2027-01-17",
+          "lines": [
+            {
+              "sku": "SKU-001",
+              "qty": 53.0,
+              "qty_received": 0.0,
+              "price_unit": 18.0
+            },
+            {
+              "sku": "SKU-003",
+              "qty": 72.0,
+              "qty_received": 0.0,
+              "price_unit": 5.0
+            }
+          ]
+        },
+        {
+          "name": "PO0009",
+          "vendor_ref": "V01",
+          "state": "purchase",
+          "expected_date": "2027-01-07",
+          "lines": [
+            {
+              "sku": "SKU-001",
+              "qty": 62.0,
+              "qty_received": 0.0,
+              "price_unit": 18.0
+            },
+            {
+              "sku": "SKU-002",
+              "qty": 60.0,
+              "qty_received": 0.0,
+              "price_unit": 42.0
+            },
+            {
+              "sku": "SKU-003",
+              "qty": 85.0,
+              "qty_received": 0.0,
+              "price_unit": 5.0
+            }
+          ]
+        },
+        {
+          "name": "PO0017",
+          "vendor_ref": "V01",
+          "state": "purchase",
+          "expected_date": "2027-01-14",
+          "lines": [
+            {
+              "sku": "SKU-003",
+              "qty": 52.0,
+              "qty_received": 0.0,
+              "price_unit": 5.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": "get_stock_level",
+      "args": {
+        "sku": "SKU-001"
+      },
+      "error": false,
+      "output": {
+        "sku": "SKU-001",
+        "on_hand": 30.0,
+        "incoming": 115.0,
+        "outgoing": 62.0,
+        "forecast": 83.0
+      }
+    },
+    {
+      "tool": "get_stock_level",
+      "args": {
+        "sku": "SKU-002"
+      },
+      "error": false,
+      "output": {
+        "sku": "SKU-002",
+        "on_hand": 74.0,
+        "incoming": 60.0,
+        "outgoing": 78.0,
+        "forecast": 56.0
+      }
+    },
+    {
+      "tool": "get_stock_level",
+      "args": {
+        "sku": "SKU-003"
+      },
+      "error": false,
+      "output": {
+        "sku": "SKU-003",
+        "on_hand": 38.0,
+        "incoming": 209.0,
+        "outgoing": 34.0,
+        "forecast": 213.0
+      }
+    },
+    {
+      "tool": "list_sales_orders",
+      "args": {},
+      "error": false,
+      "output": [
+        {
+          "name": "SO0001",
+          "customer_ref": "C04",
+          "state": "sale",
+          "commitment_date": "2027-01-24",
+          "lines": [
+            {
+              "sku": "SKU-019",
+              "qty": 4.0,
+              "qty_delivered": 0.0,
+              "price_unit": 588.49
+            }
+          ]
+        },
+        {
+          "name": "SO0002",
+          "customer_ref": "C12",
+          "state": "sale",
+          "commitment_date": "2027-01-25",
+          "lines": [
+            {
+              "sku": "SKU-027",
+              "qty": 5.0,
+              "qty_delivered": 0.0,
+              "price_unit": 733.04
+            }
+          ]
+        },
+        {
+          "name": "SO0003",
+          "customer_ref": "C04",
+          "state": "sale",
+          "commitment_date": "2027-01-17",
+          "lines": [
+            {
+              "sku": "SKU-013",
+              "qty": 22.0,
+              "qty_delivered": 0.0,
+              "price_unit": 53.04
+            }
+          ]
+        },
+        {
+          "name": "SO0004",
+          "customer_ref": "C11",
+          "state": "sale",
+          "commitment_date": "2027-01-19",
+          "lines": [
+            {
+              "sku": "SKU-019",
+              "qty": 5.0,
+              "qty_delivered": 0.0,
+              "price_unit": 588.49
+            }
+          ]
+        },
+        {
+          "name": "SO0005",
+          "customer_ref": "C02",
+          "state": "sale",
+          "commitment_date": "2027-01-27",
+          "lines": [
+            {
+              "sku": "SKU-016",
+              "qty": 59.0,
+              "qty_delivered": 0.0,
+              "price_unit": 22.09
+            }
+          ]
+        },
+        {
+          "name": "SO0006",
+          "customer_ref": "C01",
+          "state": "sale",
+          "commitment_date": "2027-01-16",
+          "lines": [
+            {
+              "sku": "SKU-016",
+              "qty": 61.0,
+              "qty_delivered": 0.0,
+              "price_unit": 22.09
+            },
+            {
+              "sku": "SKU-017",
+              "qty": 3.0,
+              "qty_delivered": 0.0,
+              "price_unit": 325.48
+            }
+          ]
+        },
+        {
+          "name": "SO0007",
+          "customer_ref": "C04",
+          "state": "sale",
+          "commitment_date": "2027-01-16",
+          "lines": [
+            {
+              "sku": "SKU-006",
+              "qty": 27.0,
+              "qty_delivered": 0.0,
+              "price_unit": 23.31
+            }
+          ]
+        },
+        {
+          "name": "SO0008",
+          "customer_ref": "C05",
+          "state": "sale",
+          "commitment_date": "2027-01-27",
+          "lines": [
+            {
+              "sku": "SKU-007",
+              "qty": 22.0,
+              "qty_delivered": 0.0,
+              "price_unit": 11.35
+            },
+            {
+              "sku": "SKU-014",
+              "qty": 4.0,
+              "qty_delivered": 0.0,
+              "price_unit": 60.49
+            }
+          ]
+        },
+        {
+          "name": "SO0009",
+          "customer_ref": "C11",
+          "state": "sale",
+          "commitment_date": "2027-01-23",
+          "lines": [
+            {
+              "sku": "SKU-012",
+              "qty": 72.0,
+              "qty_delivered": 0.0,
+              "price_unit": 128.89
+            },
+            {
+              "sku": "SKU-029",
+              "qty": 5.0,
+              "qty_delivered": 0.0,
+              "price_unit": 159.75
+            },
+            {
+              "sku": "SKU-030",
+              "qty": 2.0,
+              "qty_delivered": 0.0,
+              "price_unit": 453.3
+            }
+          ]
+        },
+        {
+          "name": "SO0010",
+          "customer_ref": "C01",
+          "state": "sale",
+          "commitment_date": "2027-01-08",
+          "lines": [
+            {
+              "sku": "SKU-024",
+              "qty": 2.0,
+              "qty_delivered": 0.0,
+              "price_unit": 289.73
+            }
+          ]
+        },
+        {
+          "name": "SO0011",
+          "customer_ref": "C09",
+          "state": "sale",
+          "commitment_date": "2027-01-12",
+          "lines": [
+            {
+              "sku": "SKU-006",
+              "qty": 44.0,
+              "qty_delivered": 0.0,
+              "price_unit": 23.31
+            }
+          ]
+        },
+        {
+          "name": "SO0012",
+          "customer_ref": "C05",
+          "state": "sale",
+          "commitment_date": "2027-01-17",
+          "lines": [
+            {
+              "sku": "SKU-017",
+              "qty": 3.0,
+              "qty_delivered": 0.0,
+              "price_unit": 325.48
+            },
+            {
+              "sku": "SKU-020",
+              "qty": 3.0,
+              "qty_delivered": 0.0,
+              "price_unit": 209.25
+            }
+          ]
+        },
+        {
+          "name": "SO0013",
+          "customer_ref": "C04",
+          "state": "sale",
+          "commitment_date": "2027-01-25",
+          "lines": [
+            {
+              "sku": "SKU-010",
+              "qty": 72.0,
+              "qty_delivered": 0.0,
+              "price_unit": 41.16
+            }
+          ]
+        },
+        {
+          "name": "SO0014",
+          "customer_ref": "C09",
+          "state": "sale",
+          "commitment_date": "2027-01-30",
+          "lines": [
+            {
+              "sku": "SKU-019",
+              "qty": 1.0,
+              "qty_delivered": 0.0,
+              "price_unit": 588.49
+            }
+          ]
+        },
+        {
+          "name": "SO0015",
+          "customer_ref": "C02",
+          "state": "sale",
+          "commitment_date": "2027-01-18",
+          "lines": [
+            {
+              "sku": "SKU-002",
+              "qty": 28.0,
+              "qty_delivered": 0.0,
+              "price_unit": 59.44
+            },
+            {
+              "sku": "SKU-014",
+              "qty": 2.0,
+              "qty_delivered": 0.0,
+              "price_unit": 60.49
+            }
+          ]
+        },
+        {
+          "name": "SO0016",
+          "customer_ref": "C10",
+          "state": "sale",
+          "commitment_date": "2027-01-31",
+          "lines": [
+            {
+              "sku": "SKU-004",
+              "qty": 58.0,
+              "qty_delivered": 0.0,
+              "price_unit": 7.71
+            },
+            {
+              "sku": "SKU-020",
+              "qty": 1.0,
+              "qty_delivered": 0.0,
+              "price_unit": 209.25
+            }
+          ]
+        },
+        {
+          "name": "SO0017",
+          "customer_ref": "C02",
+          "state": "sale",
+          "commitment_date": "2027-01-14",
+          "lines": [
+            {
+              "sku": "SKU-008",
+              "qty": 56.0,
+              "qty_delivered": 0.0,
+              "price_unit": 9.4
+            },
+            {
+              "sku": "SKU-018",
+              "qty": 3.0,
+              "qty_delivered": 0.0,
+              "price_unit": 649.39
+            },
+            {
+              "sku": "SKU-019",
+              "qty": 5.0,
+              "qty_delivered": 0.0,
+              "price_unit": 588.49
+            }
+          ]
+        },
+        {
+          "name": "SO0018",
+          "customer_ref": "C05",
+          "state": "sale",
+          "commitment_date": "2027-01-09",
+          "lines": [
+            {
+              "sku": "SKU-004",
+              "qty": 15.0,
+              "qty_delivered": 0.0,
+              "price_unit": 7.71
+            },
+            {
+              "sku": "SKU-015",
+              "qty": 3.0,
+              "qty_delivered": 0.0,
+              "price_unit": 245.54
+            },
+            {
+              "sku": "SKU-030",
+              "qty": 1.0,
+              "qty_delivered": 0.0,
+              "price_unit": 453.3
+            }
+          ]
+        },
+        {
+          "name": "SO0019",
+          "customer_ref": "C07",
+          "state": "sale",
+          "commitment_date": "2027-01-09",
+          "lines": [
+            {
+              "sku": "SKU-001",
+              "qty": 15.0,
+              "qty_delivered": 0.0,
+              "price_unit": 24.11
+            },
+            {
+              "sku": "SKU-003",
+              "qty": 34.0,
+              "qty_delivered": 0.0,
+              "price_unit": 6.41
+            },
+            {
+              "sku": "SKU-022",
+              "qty": 2.0,
+              "qty_delivered": 0.0,
+              "price_unit": 1024.21
+            }
+          ]
+        },
+        {
+          "name": "SO0020",
+          "customer_ref": "C08",
+          "state": "sale",
+          "commitment_date": "2027-01-11",
+          "lines": [
+            {
+              "sku": "SKU-004",
+              "qty": 40.0,
+              "qty_delivered": 0.0,
+              "price_unit": 7.71
+            },
+            {
+              "sku": "SKU-006",
+              "qty": 30.0,
+              "qty_delivered": 0.0,
+              "price_unit": 23.31
+            },
+            {
+              "sku": "SKU-014",
+              "qty": 1.0,
+              "qty_delivered": 0.0,
+              "price_unit": 60.49
+            }
+          ]
+        },
+        {
+          "name": "SO0021",
+          "customer_ref": "C09",
+          "state": "sale",
+          "commitment_date": "2027-02-01",
+          "lines": [
+            {
+              "sku": "SKU-013",
+              "qty": 47.0,
+              "qty_delivered": 0.0,
+              "price_unit": 53.04
+            },
+            {
+              "sku": "SKU-030",
+              "qty": 5.0,
+              "qty_delivered": 0.0,
+              "price_unit": 453.3
+            }
+          ]
+        },
+        {
+          "name": "SO0022",
+          "customer_ref": "C06",
+          "state": "sale",
+          "commitment_date": "2027-01-09",
+          "lines": [
+            {
+              "sku": "SKU-016",
+              "qty": 36.0,
+              "qty_delivered": 0.0,
+              "price_unit": 22.09
+            },
+            {
+              "sku": "SKU-023",
+              "qty": 6.0,
+              "qty_delivered": 0.0,
+              "price_unit": 109.62
+            }
+          ]
+        },
+        {
+          "name": "SO0023",
+          "customer_ref": "C01",
+          "state": "sale",
+          "commitment_date": "2027-01-31",
+          "lines": [
+            {
+              "sku": "SKU-001",
+              "qty": 47.0,
+              "qty_delivered": 0.0,
+              "price_unit": 24.11
+            },
+            {
+              "sku": "SKU-002",
+              "qty": 50.0,
+              "qty_delivered": 0.0,
+              "price_unit": 59.44
+            }
+          ]
+        },
+        {
+          "name": "SO0024",
+          "customer_ref": "C07",
+          "state": "sale",
+          "commitment_date": "2027-01-08",
+          "lines": [
+            {
+              "sku": "SKU-011",
+              "qty": 18.0,
+              "qty_delivered": 0.0,
+              "price_unit": 31.76
+            },
+            {
+              "sku": "SKU-013",
+              "qty": 50.0,
+              "qty_delivered": 0.0,
+              "price_unit": 53.04
+            }
+          ]
+        },
+        {
+          "name": "SO0025",
+          "customer_ref": "C04",
+          "state": "sale",
+          "commitment_date": "2027-01-31",
+          "lines": [
+            {
+              "sku": "SKU-004",
+              "qty": 70.0,
+              "qty_delivered": 0.0,
+              "price_unit": 7.71
+            },
+            {
+              "sku": "SKU-009",
+              "qty": 55.0,
+              "qty_delivered": 0.0,
+              "price_unit": 19.07
+            },
+            {
+              "sku": "SKU-015",
+              "qty": 3.0,
+              "qty_delivered": 0.0,
+              "price_unit": 245.54
+            }
+          ]
+        },
+        {
+          "name": "SO0026",
+          "customer_ref": "C04",
+          "state": "sale",
+          "commitment_date": "2027-01-15",
+          "lines": [
+            {
+              "sku": "SKU-018",
+              "qty": 2.0,
+              "qty_delivered": 0.0,
+              "price_unit": 649.39
+            }
+          ]
+        },
+        {
+          "name": "SO0027",
+          "customer_ref": "C02",
+          "state": "sale",
+          "commitment_date": "2027-02-01",
+          "lines": [
+            {
+              "sku": "SKU-012",
+              "qty": 45.0,
+              "qty_delivered": 0.0,
+              "price_unit": 128.89
+            }
+          ]
+        },
+        {
+          "name": "SO0028",
+          "customer_ref": "C08",
+          "state": "sale",
+          "commitment_date": "2027-01-08",
+          "lines": [
+            {
+              "sku": "SKU-025",
+              "qty": 6.0,
+              "qty_delivered": 0.0,
+              "price_unit": 69.59
+            }
+          ]
+        },
+        {
+          "name": "SO0029",
+          "customer_ref": "C07",
+          "state": "sale",
+          "commitment_date": "2027-01-15",
+          "lines": [
+            {
+              "sku": "SKU-008",
+              "qty": 15.0,
+              "qty_delivered": 0.0,
+              "price_unit": 9.4
+            },
+            {
+              "sku": "SKU-011",
+              "qty": 51.0,
+              "qty_delivered": 0.0,
+              "price_unit": 31.76
+            },
+            {
+              "sku": "SKU-021",
+              "qty": 33.0,
+              "qty_delivered": 0.0,
+              "price_unit": 99.77
+            }
+          ]
+        },
+        {
+          "name": "SO0030",
+          "customer_ref": "C10",
+          "state": "sale",
+          "commitment_date": "2027-01-15",
+          "lines": [
+            {
+              "sku": "SKU-026",
+              "qty": 2.0,
+              "qty_delivered": 0.0,
+              "price_unit": 40.81
+            },
+            {
+              "sku": "SKU-028",
+              "qty": 52.0,
+              "qty_delivered": 0.0,
+              "price_unit": 28.87
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "proposal": {
+    "action": "update_receipt_date",
+    "params": {
+      "purchase_order": "PO0009",
+      "new_date": "2027-01-09"
+    },
+    "rationale": "The vendor named PO0009. The stated 2-day delay matches the move from 2027-01-07 to 2027-01-09. Projected stock for SKU-001, SKU-002 and SKU-003 covers all open sales-order demand on its commitment date, so no order becomes short.",
+    "evidence": [
+      "PO0009",
+      "WH/IN/00009",
+      "V01",
+      "SKU-001",
+      "SKU-002",
+      "SKU-003",
+      "SO0019",
+      "SO0015",
+      "SO0023"
+    ]
+  },
+  "policy": {
+    "tier": 1,
+    "ok": true,
+    "reasons": [],
+    "value_eur": 4061.0,
+    "auto_execute": true
+  },
+  "outcome": "executed automatically (Tier 0/1, policy passed)",
+  "label": {
+    "action": "update_receipt_date",
+    "rule": "no confirmed sales order becomes short"
+  },
+  "correct_action": true,
+  "stats": {
+    "tool_calls": 8,
+    "latency_s": 8.4,
+    "cost_eur": 0.0269
+  }
+}
