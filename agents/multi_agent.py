@@ -26,6 +26,7 @@ from langgraph.graph import END, StateGraph
 from agents.llm import LLM
 from agents.prompts import system_prompt
 from agents.single_agent import MAX_TOOL_CALLS, AgentResult, _fallback, run_agent
+from common import tracing
 from erp.seed_data import ANCHOR_DATE
 from policy.engine import load_config
 
@@ -173,9 +174,9 @@ def build_graph(
         }
 
     g = StateGraph(State)
-    g.add_node("supervisor", supervisor)
+    g.add_node("supervisor", tracing.traced_node("node: supervisor", supervisor))
     for name in SPECIALISTS:
-        g.add_node(name, specialist(name))
+        g.add_node(name, tracing.traced_node(f"specialist: {name}", specialist(name), "agent"))
         g.add_edge(name, END)
     g.add_node("no_route", no_route)
     g.set_entry_point("supervisor")

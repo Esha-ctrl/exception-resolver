@@ -18,17 +18,19 @@ import asyncio
 import os
 import sys
 from contextlib import AsyncExitStack
+from datetime import UTC, datetime
 from typing import Any
 
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
 
-from agents.llm import LLM, LiteLLMChat
+from agents.llm import LLM, LiteLLMChat, TracedLLM
 from agents.multi_agent import SPECIALISTS, run_multi_agent
 from agents.single_agent import run_single_agent
 from appdb import store
 from appdb.approvals import canonical_params, issue_approval
-from common.env import load_env
+from common import tracing
+from common.env import git_info, load_env
 from common.erp_factory import get_erp
 from erp.base import ERPAdapter
 from policy import evaluate
@@ -188,6 +190,8 @@ async def run(
     client = MultiServerMCPClient(
         {**{s: _server(s) for s in agent_scopes}, "executor": _server("executor")}
     )
+    commit = git_info()["commit"]
+    session = f"worker-{datetime.now(UTC):%Y%m%d-%H%M%S}-{variant}"
     done: list[dict] = []
     async with AsyncExitStack() as stack:
         scoped = {
@@ -202,14 +206,24 @@ async def run(
             if event is None:
                 break
             try:
-                row = await process_event(
-                    event,
-                    conn=conn,
-                    erp=erp,
-                    llm=llm,
-                    agent_tools=agent_tools,
-                    executor_tools=executor_tools,
-                )
+                with tracing.case_trace(
+                    event["case_id"],
+                    variant=variant,
+                    model=llm.model,
+                    commit=commit,
+                    session=session,
+                    event={k: event[k] for k in ("case_id", "type", "source", "message")},
+                ) as root:
+                    row = await process_event(
+                        event,
+                        conn=conn,
+                        erp=erp,
+                        llm=TracedLLM(llm),
+                        agent_tools=agent_tools,
+                        executor_tools=executor_tools,
+                    )
+                    if root is not None:
+                        root.update(output=row)
                 store.set_event_status(conn, event["id"], "done")
             except Exception as exc:  # keep going; the failure is audited
                 store.set_event_status(conn, event["id"], "failed")
@@ -238,6 +252,7 @@ async def run(
                 flush=True,
             )
     conn.close()
+    tracing.flush()
     return done
 
 

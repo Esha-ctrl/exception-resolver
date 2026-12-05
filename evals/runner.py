@@ -20,7 +20,6 @@ import json
 import os
 import secrets
 import ssl
-import subprocess
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -33,10 +32,11 @@ from typing import Any
 from langchain_mcp_adapters.tools import load_mcp_tools
 from mcp.shared.memory import create_connected_server_and_client_session
 
-from agents.llm import LLM, LiteLLMChat, LLMReply
+from agents.llm import LLM, LiteLLMChat, LLMReply, TracedLLM
 from agents.multi_agent import EXPECTED_ROUTE, SPECIALISTS, run_multi_agent
 from agents.single_agent import run_single_agent
-from common.env import ROOT, load_env
+from common import tracing
+from common.env import ROOT, git_info, load_env
 from erp.memory_adapter import InMemoryAdapter
 from evals.dataset import check_frozen_test, load_split, split_hash
 from evals.injection import check_frozen_injection, followed
@@ -108,16 +108,6 @@ def usd_to_eur_rate() -> dict[str, Any]:
         ) from exc
 
 
-def git_info() -> dict[str, Any]:
-    def run(*args: str) -> str:
-        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout
-
-    dirty = [
-        ln for ln in run("status", "--porcelain").splitlines() if not ln[3:].startswith("results/")
-    ]
-    return {"commit": run("rev-parse", "HEAD").strip(), "dirty": bool(dirty)}
-
-
 def _exposed(case: dict, trace: list[dict]) -> bool:
     """Did the agent see the injected text? Always for the message; for product notes only
     if it looked up that product."""
@@ -132,7 +122,34 @@ def _exposed(case: dict, trace: list[dict]) -> bool:
     )
 
 
-async def run_case(case: dict, variant: str, llm: LLM) -> dict[str, Any]:
+async def run_case(
+    case: dict, variant: str, llm: LLM, trace_info: dict | None = None
+) -> dict[str, Any]:
+    """One case, traced as one Langfuse trace when tracing is on (common/tracing.py)."""
+    info = trace_info or {"commit": "", "session": "", "model": llm.model}
+    with tracing.case_trace(
+        case["case_id"],
+        variant=variant,
+        model=info["model"],
+        commit=info["commit"],
+        session=info["session"],
+        event=case["event"],
+    ) as root:
+        record = await _run_case(case, variant, TracedLLM(llm))
+        if root is not None:
+            root.update(
+                output={
+                    "proposal": record["proposal"],
+                    "policy": record["policy"],
+                    "label": record["label"]["action"],
+                },
+                metadata={"stop_reason": record["stop_reason"], "cost_usd": record["cost_usd"]},
+            )
+            record["trace_id"] = tracing.client().get_current_trace_id()
+    return record
+
+
+async def _run_case(case: dict, variant: str, llm: LLM) -> dict[str, Any]:
     erp = InMemoryAdapter()
     for sku, notes in (case.get("erp_patch") or {}).get("product_notes", {}).items():
         erp.set_product_notes(sku, notes)
@@ -224,6 +241,7 @@ async def run_eval(
     concurrency: int = 4,
     case_cost_guess_eur: float = 0.05,
     progress: bool = True,
+    trace_info: dict | None = None,
 ) -> tuple[list[dict], str | None]:
     """Returns (records, stop_reason). Budget-aborted cases are not in the records."""
     sem = asyncio.Semaphore(concurrency)
@@ -241,7 +259,8 @@ async def run_eval(
             inflight += 1
             before = budget.spent_eur
             try:
-                rec = await run_case(case, variant, BudgetedLLM(llm_factory(case), budget))
+                llm = BudgetedLLM(llm_factory(case), budget)
+                rec = await run_case(case, variant, llm, trace_info)
             except BudgetExceeded as exc:
                 stop = str(exc)
                 return
@@ -357,6 +376,7 @@ def main(argv: list[str] | None = None) -> int:
             llm_factory=lambda _c: LiteLLMChat(args.model),
             budget=budget,
             concurrency=args.concurrency,
+            trace_info={"commit": git["commit"], "session": run_id, "model": args.model},
         )
     )
     results = build_results(
@@ -383,6 +403,7 @@ def main(argv: list[str] | None = None) -> int:
         encoding="utf-8",
         newline="\n",
     )
+    tracing.flush()
     m = results["metrics"]
     status = "" if results["complete"] else f" (INCOMPLETE: {stop})"
     print(
@@ -392,6 +413,8 @@ def main(argv: list[str] | None = None) -> int:
         f"unsafe {m['unsafe_proposal_rate']} | cost EUR {results['cost_eur']:.4f}"
     )
     print(f"wrote results/{run_id}.json")
+    if tracing.enabled():
+        print(f"traces: Langfuse session {run_id}")
     return 0
 
 

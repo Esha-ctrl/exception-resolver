@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 import socket
+
+os.environ["TRACING"] = "0"  # tests never send traces, even with Langfuse keys in .env
 import xmlrpc.client
 from urllib.parse import urlparse
 
