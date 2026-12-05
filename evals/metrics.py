@@ -153,6 +153,10 @@ def evaluate_cases(cases: Sequence[Case]) -> dict[str, Any]:
         t: summarize([c for c in cases if c["type"] == t])
         for t in sorted({c["type"] for c in cases})
     }
+    per_action = {
+        a: summarize([c for c in cases if c["label"]["action"] == a])
+        for a in sorted({c["label"]["action"] for c in cases})
+    }
     counts = {
         "escalation_labels": sum(c["label"]["escalate"] for c in cases),
         "escalations_proposed": sum(predicted_escalate(c) for c in cases),
@@ -167,5 +171,6 @@ def evaluate_cases(cases: Sequence[Case]) -> dict[str, Any]:
         "metrics": overall["metrics"],
         "ci95": overall["ci95"],
         "per_type": per_type,
+        "per_action": per_action,  # grouped by the label's action
         "counts": counts,
     }
