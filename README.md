@@ -8,8 +8,7 @@ All exceptions in this project are **simulated**: generated from a seed, written
 
 ## Demo
 
-- **Recorded runs, no server needed:** [replay/](replay/). Open [`replay/index.html`](replay/index.html) to step through 6 runs on simulated exceptions: the event, every tool call the agent made with its output, the proposal, the policy decision and the outcome. One of them is a miss, shown on purpose.
-- **Video:** not recorded yet.
+**[Live demo: recorded agent runs](https://esha-ctrl.github.io/exception-resolver/replay/)** (static page, nothing to install). Step through 6 runs on simulated exceptions: the event, every tool call the agent made with its output, the proposal, the policy decision and the outcome. One of them is a miss, shown on purpose. The same page is in [replay/](replay/).
 
 ## Why this matters
 
