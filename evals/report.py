@@ -28,6 +28,7 @@ ROWS = [
     ("latency_p95_ms", "Latency p95 (s)", "sec"),
     ("tool_calls_mean", "Tool calls, mean", "num"),
     ("tool_calls_p95", "Tool calls, p95", "num"),
+    ("routing_accuracy", "Routing accuracy (multi only)", "pct"),
 ]
 PER_TYPE_COLS = ["action_accuracy", "param_accuracy", "escalation_recall", "cost_per_case_eur"]
 
@@ -103,6 +104,8 @@ def section(r: dict[str, Any], path: Path) -> list[str]:
         ]
     out += ["| Metric | Value | 95% CI |", "|---|---|---|"]
     for key, name, kind in ROWS:
+        if key not in r["metrics"] or (key == "routing_accuracy" and r["variant"] != "multi"):
+            continue
         out.append(f"| {name} | {fmt(r['metrics'][key], kind)} | {fmt_ci(r['ci95'][key], kind)} |")
     out += [
         "",

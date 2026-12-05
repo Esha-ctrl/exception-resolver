@@ -159,3 +159,33 @@ def test_report_from_results_file(tmp_path):
         assert f"| {t} |" in md
     for a in res["per_action"]:
         assert f"| {a} | " in md
+
+
+def oracle_multi(case: dict) -> FakeLLM:
+    from agents.multi_agent import EXPECTED_ROUTE
+
+    llm = oracle(case)
+    route = EXPECTED_ROUTE[case["type"]]
+    llm.script.insert(0, tool_call("route_to", {"specialist": route, "reason": "oracle"}))
+    return llm
+
+
+def test_multi_variant_oracle_scores_perfectly_and_routes_correctly():
+    cases = load_split("dev")[:12]
+    budget = Budget(cap_eur=1.0, usd_to_eur=1.0)
+    records, stop = asyncio.run(
+        run_eval(
+            cases,
+            variant="multi",
+            llm_factory=lambda c: Priced(oracle_multi(c), 0.001),
+            budget=budget,
+            progress=False,
+        )
+    )
+    assert stop is None and len(records) == 12
+    res = results(records, stop, budget, 12)
+    m = res["metrics"]
+    assert m["action_accuracy"] == 1.0 and m["routing_accuracy"] == 1.0
+    assert all(r["route"] == r["expected_route"] for r in records)
+    # every case paid for two calls: supervisor + specialist, both under the cost cap
+    assert abs(budget.spent_eur - 12 * 2 * 0.001) < 1e-9

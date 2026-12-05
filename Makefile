@@ -32,8 +32,8 @@ seed:  ## Write the deterministic seed data into Odoo
 simulate:  ## Queue N simulated exceptions (make simulate N=10 SEED=1 ERP=odoo|memory)
 	uv run python -m simulator.run --n $(N) --seed $(SEED) --erp $(ERP)
 
-worker:  ## Process queued exceptions: agent -> policy -> execute or queue for a person (uses the LLM)
-	uv run python -m worker.run
+worker:  ## Process queued exceptions (VARIANT=single|multi): agent -> policy -> execute or queue (uses the LLM)
+	uv run python -m worker.run --variant $(VARIANT)
 
 eval:  ## Run an eval (make eval SPLIT=dev VARIANT=single LIMIT=20); capped by MAX_EVAL_COST_EUR
 	uv run python -m evals.runner --split $(SPLIT) --variant $(VARIANT) $(if $(LIMIT),--limit $(LIMIT),)
