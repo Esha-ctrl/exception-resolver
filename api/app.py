@@ -62,6 +62,13 @@ def _proposal_model(row: dict) -> ResolutionProposal:
     )
 
 
+def _text(result: Any) -> Any:
+    """MCP tools return content blocks; the reviewer needs the text in them."""
+    if isinstance(result, list) and all(isinstance(b, dict) and "text" in b for b in result):
+        return "\n".join(b["text"] for b in result)
+    return result
+
+
 def create_app(
     conn_factory: Callable[[], Any] = store.connect,
     erp_factory: Callable[[], ERPAdapter] = get_erp,
@@ -218,7 +225,9 @@ def create_app(
     def audit_log(limit: int = 200, c=DB) -> list[dict]:
         return c.execute(
             """SELECT a.id, a.ts, a.actor, a.step, a.detail, a.proposal_id, e.case_id
-               FROM audit_log a LEFT JOIN exception_events e ON e.id = a.event_id
+               FROM audit_log a
+               LEFT JOIN proposals p ON p.id = a.proposal_id
+               LEFT JOIN exception_events e ON e.id = coalesce(a.event_id, p.event_id)
                ORDER BY a.id DESC LIMIT %s""",
             (min(limit, 1000),),
         ).fetchall()
@@ -252,7 +261,7 @@ def create_app(
             tools = {t.name: t for t in await load_mcp_tools(session)}
             args = {**canonical_params(proposal.action, proposal.params), "approval_id": token}
             try:
-                return await tools[proposal.action].ainvoke(args)
+                return _text(await tools[proposal.action].ainvoke(args))
             except Exception as exc:  # the MCP tool reports refusals as errors
                 return f"Error: {exc}"
 

@@ -81,6 +81,9 @@ def test_approve_executes_through_a_consumed_human_token(client, db, erp):
     r = client.post(f"/api/proposals/{pid}/approve", json={"reviewer": "Ana", "reason": "ok"})
     assert r.status_code == 200 and r.json()["status"] == "executed"
     assert erp.get_sales_order(so.name).lines[0].qty == new_qty
+    assert isinstance(r.json()["result"], str) and so.name in r.json()["result"]
+    audit = client.get("/api/audit").json()
+    assert {a["case_id"] for a in audit if a["proposal_id"] == pid} == {"T-1"}
     token = db.execute("SELECT * FROM approvals WHERE proposal_id = %s", (pid,)).fetchone()
     assert token["issued_by"] == "human:Ana" and token["used_at"] is not None
     assert steps(db, pid) == ["approved", "approval_issued", "write_executed", "executed"]
