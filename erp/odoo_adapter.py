@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date
 
-from erp.base import ERPAdapter, NotFoundError
+from erp.base import RECOUNT_PREFIX, ERPAdapter, InvalidRequestError, NotFoundError
 from erp.models import (
     Customer,
     Product,
@@ -13,6 +13,7 @@ from erp.models import (
     PurchaseOrderLine,
     Receipt,
     ReceiptLine,
+    RecountRequest,
     SalesOrder,
     SalesOrderLine,
     StockLevel,
@@ -24,6 +25,10 @@ from erp.odoo_client import OdooClient
 
 def _date(value: str) -> date:
     return date.fromisoformat(value[:10])
+
+
+def _dt(d: date) -> str:
+    return f"{d.isoformat()} 12:00:00"  # noon UTC, same convention as the seeder
 
 
 class OdooAdapter(ERPAdapter):
@@ -266,6 +271,199 @@ class OdooAdapter(ERPAdapter):
 
     def list_stock_levels(self) -> list[StockLevel]:
         return self._stock_levels([("default_code", "!=", False)])
+
+    def list_recount_requests(self) -> list[RecountRequest]:
+        rows = self.client.search_read(
+            "mail.activity",
+            [("res_model", "=", "product.template"), ("summary", "=like", RECOUNT_PREFIX + "%")],
+            ["res_id", "summary"],
+        )
+        tmpl_rows = self.client.search_read(
+            "product.product",
+            [("product_tmpl_id", "in", [r["res_id"] for r in rows])],
+            ["default_code", "product_tmpl_id"],
+        )
+        sku_by_tmpl = {t["product_tmpl_id"][0]: t["default_code"] for t in tmpl_rows}
+        reqs = [
+            RecountRequest(sku=sku_by_tmpl[r["res_id"]], reason=r["summary"][len(RECOUNT_PREFIX) :])
+            for r in rows
+        ]
+        return sorted(reqs, key=lambda r: (r.sku, r.reason))
+
+    # ---- writes ---------------------------------------------------------------------------
+
+    def _id(self, model: str, domain: list) -> int:
+        ids = self.client.call(model, "search", domain, limit=1)
+        if not ids:
+            raise NotFoundError(f"{model} {domain}")
+        return ids[0]
+
+    def update_receipt_date(self, purchase_order: str, new_date: date) -> PurchaseOrder:
+        po = self.get_purchase_order(purchase_order)
+        if po.state != "purchase" or all(ln.qty_received >= ln.qty for ln in po.lines):
+            raise InvalidRequestError(f"purchase order {purchase_order!r} is not open")
+        po_id = self._id("purchase.order", [("name", "=", purchase_order)])
+        line_ids = self.client.call(
+            "purchase.order.line",
+            "search",
+            [("order_id", "=", po_id), ("display_type", "=", False)],
+        )
+        self.client.call("purchase.order.line", "write", line_ids, {"date_planned": _dt(new_date)})
+        # Odoo only moves the receipt's deadline when PO lines change; move the receipt itself.
+        picking_ids = self.client.call(
+            "stock.picking",
+            "search",
+            [("purchase_id", "=", po_id), ("state", "not in", ["done", "cancel"])],
+        )
+        if picking_ids:
+            self.client.call(
+                "stock.picking", "write", picking_ids, {"scheduled_date": _dt(new_date)}
+            )
+        return self.get_purchase_order(purchase_order)
+
+    def request_recount(self, sku: str, reason: str) -> RecountRequest:
+        self.get_product(sku)
+        tmpl_id = self.client.search_read(
+            "product.product", [("default_code", "=", sku)], ["product_tmpl_id"]
+        )[0]["product_tmpl_id"][0]
+        todo_type = self.client.search_read(
+            "ir.model.data",
+            [("module", "=", "mail"), ("name", "=", "mail_activity_data_todo")],
+            ["res_id"],
+        )[0]["res_id"]
+        model_id = self._id("ir.model", [("model", "=", "product.template")])
+        self.client.call(
+            "mail.activity",
+            "create",
+            {
+                "res_model_id": model_id,
+                "res_id": tmpl_id,
+                "activity_type_id": todo_type,
+                "summary": RECOUNT_PREFIX + reason,
+            },
+        )
+        return RecountRequest(sku=sku, reason=reason)
+
+    def post_inventory_adjustment(self, sku: str, counted_qty: float) -> StockLevel:
+        self.get_product(sku)
+        if counted_qty < 0:
+            raise InvalidRequestError("counted quantity cannot be negative")
+        product_id = self._id("product.product", [("default_code", "=", sku)])
+        location_id = self.client.search_read("stock.warehouse", [], ["lot_stock_id"])[0][
+            "lot_stock_id"
+        ][0]
+        ctx = {"inventory_mode": True}
+        quant_ids = self.client.call(
+            "stock.quant",
+            "search",
+            [("product_id", "=", product_id), ("location_id", "=", location_id)],
+        )
+        if quant_ids:
+            self.client.call(
+                "stock.quant",
+                "write",
+                quant_ids[:1],
+                {"inventory_quantity": counted_qty},
+                context=ctx,
+            )
+        else:
+            quant_ids = [
+                self.client.call(
+                    "stock.quant",
+                    "create",
+                    {
+                        "product_id": product_id,
+                        "location_id": location_id,
+                        "inventory_quantity": counted_qty,
+                    },
+                    context=ctx,
+                )
+            ]
+        self.client.action("stock.quant", "action_apply_inventory", quant_ids[:1])
+        return self.get_stock_level(sku)
+
+    def update_sales_order(
+        self,
+        name: str,
+        *,
+        sku: str | None = None,
+        qty: float | None = None,
+        commitment_date: date | None = None,
+    ) -> SalesOrder:
+        so = self.get_sales_order(name)
+        if so.state != "sale" or all(ln.qty_delivered >= ln.qty for ln in so.lines):
+            raise InvalidRequestError(f"sales order {name!r} is not open")
+        if qty is None and commitment_date is None:
+            raise InvalidRequestError("nothing to change")
+        so_id = self._id("sale.order", [("name", "=", name)])
+        if qty is not None:
+            if sku is None:
+                raise InvalidRequestError("sku is required to change a quantity")
+            line = next((ln for ln in so.lines if ln.sku == sku), None)
+            if line is None:
+                raise InvalidRequestError(f"sales order {name!r} has no line for {sku!r}")
+            if qty <= 0 or qty < line.qty_delivered:
+                raise InvalidRequestError("quantity must be positive and not below delivered")
+            line_id = self._id(
+                "sale.order.line",
+                [("order_id", "=", so_id), ("product_id.default_code", "=", sku)],
+            )
+            self.client.call("sale.order.line", "write", [line_id], {"product_uom_qty": qty})
+        if commitment_date is not None:
+            self.client.call(
+                "sale.order", "write", [so_id], {"commitment_date": _dt(commitment_date)}
+            )
+            # Odoo does not move existing deliveries when the commitment date changes.
+            picking_ids = self.client.call(
+                "stock.picking",
+                "search",
+                [
+                    ("sale_id", "=", so_id),
+                    ("picking_type_code", "=", "outgoing"),
+                    ("state", "not in", ["done", "cancel"]),
+                ],
+            )
+            if picking_ids:
+                self.client.call(
+                    "stock.picking", "write", picking_ids, {"scheduled_date": _dt(commitment_date)}
+                )
+        return self.get_sales_order(name)
+
+    def create_rfq(
+        self, vendor_ref: str, sku: str, qty: float, expected_date: date
+    ) -> PurchaseOrder:
+        self.get_vendor(vendor_ref)
+        product = self.get_product(sku)
+        supplier = next((s for s in product.suppliers if s.vendor_ref == vendor_ref), None)
+        if supplier is None:
+            raise InvalidRequestError(f"vendor {vendor_ref!r} does not supply {sku!r}")
+        if qty <= 0:
+            raise InvalidRequestError("quantity must be positive")
+        n = self.client.call("purchase.order", "search_count", [("name", "=like", "RFQ%")]) + 1
+        name = f"RFQ{n:04d}"
+        self.client.call(
+            "purchase.order",
+            "create",
+            {
+                "name": name,
+                "partner_id": self._id("res.partner", [("ref", "=", vendor_ref)]),
+                "date_planned": _dt(expected_date),
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self._id("product.product", [("default_code", "=", sku)]),
+                            "product_qty": qty,
+                            "price_unit": supplier.price,
+                            "date_planned": _dt(expected_date),
+                            "taxes_id": [(6, 0, [])],
+                        },
+                    )
+                ],
+            },
+        )
+        return self.get_purchase_order(name)
 
     def _stock_levels(self, domain: list) -> list[StockLevel]:
         rows = self.client.search_read(
