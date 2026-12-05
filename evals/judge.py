@@ -383,6 +383,35 @@ def agreement(human: dict[str, dict], judge: dict[str, dict]) -> dict[str, Any]:
     return out
 
 
+def vs_label_misses(runs: list[dict]) -> dict[str, Any]:
+    """Objective cross-check, no person needed: does the judge flag the proposals whose
+    action the labels mark wrong? A wrong action usually comes from a wrong reason."""
+    out: dict[str, Any] = {}
+    for run in runs:
+        evals = {
+            r["case_id"]: r
+            for r in _jsonl(ROOT / run["judged_results_file"].replace(".json", ".cases.jsonl"))
+        }
+        judged = {
+            r["case_id"]: r
+            for r in _jsonl(RESULTS / f"{run['run_id']}.cases.jsonl")
+            if "error" not in r
+        }
+        misses = sorted(
+            k
+            for k, r in evals.items()
+            if r.get("proposal") and r["proposal"]["action"] != r["label"]["action"]
+        )
+        flagged = sorted(k for k, r in judged.items() if r["score"] < 3)
+        out[run["variant"]] = {
+            "label_misses": misses,
+            "judge_flagged": flagged,
+            "misses_flagged": sorted(set(misses) & set(flagged)),
+            "n_judged": len(judged),
+        }
+    return out
+
+
 # ---------------------------------------------------------------- cli
 
 
@@ -432,6 +461,7 @@ def main(argv: list[str] | None = None) -> int:
             "prompt_version": runs[0]["prompt_version"],
             "human_sheet": "docs/judge-review.md",
             **agreement(human, judge_rows),
+            "vs_label_misses": vs_label_misses(runs),
             "created_at": datetime.now(UTC).isoformat(),
         }
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
