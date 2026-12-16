@@ -8,7 +8,8 @@ Usage: python -m evals.runner --split dev --variant single [--limit 20]   (or `m
   marked `complete: false`.
 - USD costs from LiteLLM are converted with the ECB daily reference rate (recorded in the
   results file); USD_EUR_RATE in .env is the fallback. No hard-coded rate.
-- Writes results/<run_id>.json (schema from CLAUDE.md section 9, plus extras) and
+- Writes results/<run_id>.json (run_id, commit, variant, model, split, split_hash, n,
+  metrics, ci95, per_type, cost_eur, started_at, finished_at, plus extras) and
   results/<run_id>.cases.jsonl (every proposal, tool trace, cost and latency).
 """
 
